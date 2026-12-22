@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { segnaBackupFatto } from './promemoria'
 import type { Storage } from './storage'
 import type { Dati, Impostazioni, Movimento } from './types'
 
@@ -16,6 +17,8 @@ interface Store {
   /** Rilegge i dati dal DB, applica la modifica e riscrive: non parte da una copia vecchia (altra scheda aperta). */
   trasforma(fn: (d: Dati) => Dati): Promise<boolean>
   modImp(fn: (i: Impostazioni) => Impostazioni): Promise<boolean>
+  /** Segna la data del backup e ridisegna: il puntino sull'ingranaggio sparisce subito. */
+  backupFatto(): void
 }
 
 const Ctx = createContext<Store>(null as never)
@@ -74,6 +77,7 @@ export function StoreProvider({ storage, children }: { storage: Storage; childre
         return false
       }
     },
+    backupFatto: () => (segnaBackupFatto(), setDati((d) => ({ ...d! }))),
   }
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>
 }

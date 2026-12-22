@@ -1,9 +1,10 @@
 import { perMese, totali } from '../calc'
-import { Barre } from '../components/Grafici'
+import { mediaMensile, percento, variazione } from '../components/Heatmap'
 import { Icona } from '../components/Icone'
 import { RiquadroTotali } from '../components/RiquadroTotali'
-import { MESI_BREVI } from '../date'
+import { MESI, oggi } from '../date'
 import { euro } from '../format'
+import { fuocoTitolo } from '../fuoco'
 import { useStato } from '../stato'
 import { useStore } from '../store'
 
@@ -12,36 +13,65 @@ export function AnnoVista() {
   const { anno, setAnno, setMese, setVista } = useStato()
   const movs = dati.movimenti.filter((m) => m.data.startsWith(String(anno)))
   const pm = perMese(movs)
-  const righe = MESI_BREVI.map((nome, i) => {
-    const k = `${anno}-${String(i + 1).padStart(2, '0')}`
-    return { k, nome, t: totali(pm[k] ?? []) }
+  const righe = MESI.map((nome, i) => {
+    const mm = String(i + 1).padStart(2, '0')
+    const k = `${anno}-${mm}`
+    return { k, nome, t: pm[k] && totali(pm[k]), diff: pm[k] ? variazione(dati.movimenti, k, `${anno - 1}-${mm}`) : null }
   })
+  const max = Math.max(1, ...righe.map((r) => r.t?.uscite ?? 0))
+  const { media, mesi } = mediaMensile(movs)
+  const diff = movs.length ? variazione(dati.movimenti, String(anno), String(anno - 1)) : null
+  const adesso = oggi()
+  const apri = (k: string) => {
+    setMese(k)
+    setVista('mese')
+    window.scrollTo(0, 0)
+    fuocoTitolo() // la riga toccata sparisce
+  }
   return (
     <>
       <div className="frecce">
         <button className="icona" aria-label="Anno precedente" onClick={() => setAnno(anno - 1)}><Icona nome="sinistra" /></button>
-        <h2>{anno}</h2>
+        <h2 aria-live="polite">{anno}</h2>
         <button className="icona" aria-label="Anno successivo" onClick={() => setAnno(anno + 1)}><Icona nome="destra" /></button>
       </div>
-      <RiquadroTotali t={totali(movs)} />
-      <div className="affiancati">
-        <div className="scorri" tabIndex={0} role="region" aria-label="Tabella dei mesi">
-          <table className="tab">
-            <thead><tr><th>Mese</th><th>Entrate</th><th>Uscite</th><th>Saldo</th></tr></thead>
-            <tbody>
-              {righe.map((r) => (
-                <tr key={r.k}>
-                  <th scope="row"><button className="link" onClick={() => (setMese(r.k), setVista('mese'))}>{r.nome}</button></th>
-                  <td className="in">{euro(r.t.entrate)}</td><td className="out">{euro(r.t.uscite)}</td><td>{euro(r.t.saldo)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <div className="colonne">
+        <div className="lato">
+          <RiquadroTotali t={totali(movs)} titolo="Totale dell’anno" />
+          {mesi > 0 && (
+            <section className="card cal-breve">
+              <h3>In breve</h3>
+              <p>Media: <b>{euro(media)}</b> di uscite al mese, su {mesi === 1 ? 'un mese' : `${mesi} mesi`} con movimenti</p>
+              {diff !== null && <p>Uscite: <b>{percento(diff)}</b> rispetto al {anno - 1}{adesso.startsWith(String(anno)) && ', a pari giorno'}</p>}
+            </section>
+          )}
         </div>
-        <section>
-          <h3>Uscite per mese</h3>
-          <Barre righe={righe.map((r) => ({ label: r.nome, valori: [{ v: r.t.uscite, cls: 'b-out' }], testo: euro(r.t.uscite) }))} />
-        </section>
+        <ul className="cal-mesi">
+          {righe.map(({ k, nome, t, diff }) => {
+            const inCorso = adesso.startsWith(k)
+            return (
+              <li key={k}>
+                <button className={`cal-mese${inCorso ? ' cal-corrente' : ''}`} aria-current={inCorso ? 'date' : undefined} onClick={() => apri(k)}>
+                  <span className="cal-riga">
+                    <b className="cal-nome">{nome}</b>
+                    {inCorso && <span className="cal-etichetta">in corso</span>}
+                    {t ? <span className="cal-uscite"><small>Uscite</small> {euro(t.uscite)}</span> : <span className="cal-uscite cal-niente">nessun movimento</span>}
+                  </span>
+                  {t && (
+                    <>
+                      <span className="cal-barra"><i style={{ width: `${(t.uscite / max) * 100}%` }} /></span>
+                      <span className="cal-sotto">
+                        <span>Entrate {euro(t.entrate)}</span>
+                        <span>Saldo {euro(t.saldo)}</span>
+                        {diff !== null && <span>Uscite {percento(diff)} sul {anno - 1}{inCorso && ', a pari giorno'}</span>}
+                      </span>
+                    </>
+                  )}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
       </div>
     </>
   )

@@ -7,3 +7,9 @@ export const aCentesimi = (s: string): number | null => {
   const c = Math.round(parseFloat(t) * 100)
   return c > 0 && Number.isSafeInteger(c) ? c : null
 }
+
+/** Importo scritto a mano: come aCentesimi, ma il punto seguito da 3 cifre separa le migliaia ("1.234,56", "1.000"). Non usarla per il CSV, dove il punto è sempre decimale. */
+export const aCentesimiModulo = (s: string): number | null => {
+  const t = s.trim()
+  return aCentesimi(/^[1-9]\d{0,2}(\.\d{3})+(,\d{1,2})?$/.test(t) ? t.replace(/\./g, '') : t)
+}

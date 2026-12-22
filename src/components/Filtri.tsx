@@ -1,22 +1,108 @@
+import { useId, type ReactNode } from 'react'
+import { intervallo, type TipoPeriodo } from '../analisi'
 import type { Filtro } from '../calc'
+import { stileCategoria } from '../categorie-stile'
+import { MESI, oggi } from '../date'
+import { dataBreve } from '../format'
 import { useStore } from '../store'
-import { TIPI, TIPO_LABEL } from '../types'
+import { TIPI, TIPO_LABEL, type Tipo } from '../types'
 
-export function Filtri({ filtro: f, onCambia }: { filtro: Filtro; onCambia: (f: Filtro) => void }) {
-  const { metodi, categorie } = useStore().dati.impostazioni
-  const set = (k: keyof Filtro) => (e: { target: { value: string } }) => onCambia({ ...f, [k]: e.target.value })
+type Limiti = Pick<Filtro, 'da' | 'a'>
+type Rapido = 'oggi' | Exclude<TipoPeriodo, 'personalizzato'>
+export const PERIODI: [Rapido, string][] = [
+  ['oggi', 'Oggi'],
+  ['settimana', 'Questa settimana'],
+  ['mese', 'Questo mese'],
+  ['mese-scorso', 'Mese scorso'],
+  ['ultimi-30', 'Ultimi 30 giorni'],
+  ['anno', 'Quest’anno'],
+  ['tutto', 'Tutto'],
+]
+
+/** Dal/Al di un periodo rapido. `mese` serve solo per un mese diverso da quello in corso. */
+export function datePeriodo(p: Rapido, o: string, mese = o.slice(0, 7)): Limiti {
+  if (p === 'oggi') return { da: o, a: o }
+  if (p === 'tutto') return { da: undefined, a: undefined } // nessun limite: comprende anche le date future
+  return intervallo({ tipo: p, mese, anno: +o.slice(0, 4), da: '', a: '' }, o, [])
+}
+
+const stesse = (x: Limiti, y: Limiti) => (x.da || '') === (y.da || '') && (x.a || '') === (y.a || '')
+/** Il periodo rapido che corrisponde a Dal/Al, se c'è. */
+export const periodoAttivo = (f: Filtro, o: string) => PERIODI.find(([p]) => stesse(f, datePeriodo(p, o)))?.[0]
+/** YYYY-MM se Dal/Al sono un mese intero, altrimenti ''. */
+export const meseAttivo = (f: Filtro, o: string) => {
+  const m = f.da?.slice(0, 7) ?? ''
+  return m && stesse(f, datePeriodo('mese', o, m)) ? m : ''
+}
+const nomeMese = (m: string) => `${MESI[+m.slice(5) - 1]} ${m.slice(0, 4)}`
+
+export function etichettaPeriodo(f: Filtro, o: string): string {
+  const p = periodoAttivo(f, o), m = meseAttivo(f, o)
+  if (p) return PERIODI.find(([x]) => x === p)![1]
+  if (m) return nomeMese(m)
+  if (f.da && f.da === f.a) return dataBreve(f.da, o)
+  return [f.da && `dal ${dataBreve(f.da, o)}`, f.a && `al ${dataBreve(f.a, o)}`].filter(Boolean).join(' ')
+}
+
+export const dateInvertite = (f: Filtro) => !!f.da && !!f.a && f.da > f.a
+
+/** Filtri in uso: testo del chip e filtro che resta togliendolo. */
+export function filtriAttivi(f: Filtro, o: string): { testo: string; senza: Filtro }[] {
+  const t = f.testo?.trim()
+  return [
+    t && { testo: `“${t}”`, senza: { ...f, testo: undefined } },
+    (f.da || f.a) && { testo: etichettaPeriodo(f, o), senza: { ...f, da: undefined, a: undefined } },
+    f.categoria && { testo: f.categoria, senza: { ...f, categoria: undefined } },
+    f.metodo && { testo: f.metodo, senza: { ...f, metodo: undefined } },
+    f.tipo && { testo: TIPO_LABEL[f.tipo as Tipo] ?? f.tipo, senza: { ...f, tipo: undefined } },
+  ].filter((x) => !!x)
+}
+
+function Gruppo({ titolo, children }: { titolo: string; children: ReactNode }) {
+  const id = useId()
   return (
-    <>
-      <form className="card form" onSubmit={(e) => e.preventDefault()}>
-        <label>Dal<input type="date" value={f.da ?? ''} onChange={set('da')} /></label>
-        <label>Al<input type="date" value={f.a ?? ''} onChange={set('a')} /></label>
-        <label>Categoria<select value={f.categoria ?? ''} onChange={set('categoria')}><option value="">Tutte</option>{categorie.map((c) => <option key={c.nome}>{c.nome}</option>)}</select></label>
-        <label>Metodo<select value={f.metodo ?? ''} onChange={set('metodo')}><option value="">Tutti</option>{metodi.map((m) => <option key={m}>{m}</option>)}</select></label>
-        <label>Tipo<select value={f.tipo ?? ''} onChange={set('tipo')}><option value="">Tutti</option>{TIPI.map((t) => <option key={t} value={t}>{TIPO_LABEL[t]}</option>)}</select></label>
-        <label>Cerca<input type="search" value={f.testo ?? ''} onChange={set('testo')} placeholder="testo o categoria" /></label>
-        <button type="button" className="sec" onClick={() => onCambia({})}>Azzera filtri</button>
-      </form>
-      {f.da && f.a && f.da > f.a && <p className="err" role="alert">Intervallo non valido: "Dal" è dopo "Al".</p>}
-    </>
+    <div role="group" aria-labelledby={id}>
+      <h3 id={id}>{titolo}</h3>
+      <div className="chips">{children}</div>
+    </div>
+  )
+}
+
+/** Periodo, categoria, metodo e tipo. La ricerca per testo sta fuori, in Movimenti. */
+export function Filtri({ filtro: f, onCambia }: { filtro: Filtro; onCambia: (f: Filtro) => void }) {
+  const { movimenti, impostazioni: { metodi, categorie } } = useStore().dati
+  const idErr = useId()
+  const o = oggi(), periodo = periodoAttivo(f, o), invertite = dateInvertite(f)
+  const mesi = [...new Set(movimenti.map((m) => m.data.slice(0, 7)))].sort().reverse()
+  const mese = meseAttivo(f, o)
+  // un secondo tocco sul chip attivo toglie il filtro
+  const chip = (k: 'categoria' | 'metodo' | 'tipo', v: string, testo: ReactNode = v) => (
+    <button key={v} type="button" className="chip" aria-pressed={f[k] === v} onClick={() => onCambia({ ...f, [k]: f[k] === v ? undefined : v })}>{testo}</button>
+  )
+  const data = (k: 'da' | 'a', testo: string) => (
+    <label>{testo}<input type="date" value={f[k] ?? ''} aria-invalid={invertite || undefined} aria-describedby={invertite ? idErr : undefined} onChange={(e) => onCambia({ ...f, [k]: e.target.value || undefined })} /></label>
+  )
+  return (
+    <div className="card mov-filtri">
+      <Gruppo titolo="Periodo">
+        {PERIODI.map(([p, testo]) => (
+          <button key={p} type="button" className="chip" aria-pressed={periodo === p} onClick={() => onCambia({ ...f, ...datePeriodo(p, o) })}>{testo}</button>
+        ))}
+      </Gruppo>
+      <div className="mov-date">
+        <label>Mese
+          <select value={mesi.includes(mese) ? mese : ''} onChange={(e) => onCambia({ ...f, ...(e.target.value ? datePeriodo('mese', o, e.target.value) : datePeriodo('tutto', o)) })}>
+            <option value="">Scegli un mese</option>
+            {mesi.map((m) => <option key={m} value={m}>{nomeMese(m)}</option>)}
+          </select>
+        </label>
+        {data('da', 'Dal')}
+        {data('a', 'Al')}
+      </div>
+      {invertite && <p id={idErr} className="err" role="alert">La data “Dal” è dopo “Al”: correggi una delle due.</p>}
+      <Gruppo titolo="Categoria">{categorie.map((c) => chip('categoria', c.nome, <><i aria-hidden="true">{stileCategoria(c.nome).emoji}</i>{c.nome}</>))}</Gruppo>
+      <Gruppo titolo="Metodo">{metodi.map((m) => chip('metodo', m))}</Gruppo>
+      <Gruppo titolo="Tipo">{TIPI.map((t) => chip('tipo', t, TIPO_LABEL[t]))}</Gruppo>
+    </div>
   )
 }

@@ -1,7 +1,8 @@
 import { addGiorni, dataValida, fmtData } from './date'
 import { norm } from './calc'
-import { aCentesimi } from './money'
-import type { Impostazioni, Tipo } from './types'
+import { categoriaImparata } from './frequenti'
+import { aCentesimiModulo } from './money'
+import type { Impostazioni, Movimento, Tipo } from './types'
 
 export interface Bozza {
   data: string
@@ -34,36 +35,37 @@ function parseDataToken(t: string, oggi: string): string | null {
 const parole = (s: string) => norm(s).replace(/[^a-z0-9]+/g, ' ').trim()
 
 /**
- * `<importo> <testo> [metodo] [data]`, `+` davanti all'importo = entrata.
+ * `<importo> <testo> [metodo] [data]`, `+` davanti all'importo = entrata, `-` = uscita. Senza segno la categoria Lavoro è un'entrata ("100 stipendio").
  * `oggi` = data reale (per "ieri", "oggi"); `base` = data di default se non scritta (es. il giorno che stai guardando).
+ * Con `storico` la categoria già usata per la stessa nota vince sulle parole chiave.
  * Il metodo è riconosciuto solo come ULTIMA parte del testo ("10 carta regalo" resta una nota). null se manca un importo valido.
  */
-export function parseRapido(input: string, imp: Impostazioni, oggi: string, base = oggi): Bozza | null {
+export function parseRapido(input: string, imp: Impostazioni, oggi: string, base = oggi, storico: Movimento[] = []): Bozza | null {
   const tokens = input
     .replace(/€/g, ' ') // "1,50€", "€1,50", "1,50 €"
-    .replace(/(^|\s)\+\s+(?=\d)/, '$1+') // "+ 100" = "+100"
+    .replace(/−/g, '-')
+    .replace(/(^|\s)([+-])\s+(?=\d)/, '$1$2') // "+ 100" = "+100"
     .replace(/\bda\s+dare\b/gi, 'dare')
     .trim()
     .split(/\s+/)
     .filter(Boolean)
   // il primo token che sembra un numero deve essere un importo valido ("12,345" o "1.5.2" -> rifiutato, non ignorato)
-  const i = tokens.findIndex((t) => /^[+]?[\d.,]*\d[\d.,]*$/.test(t))
+  const i = tokens.findIndex((t) => /^[+-]?[\d.,]*\d[\d.,]*$/.test(t))
   if (i < 0) return null
   const raw = tokens[i]
-  const num = raw.replace('+', '')
-  const migliaia = /^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(num) // 1.234,56
-  const importo = aCentesimi(migliaia ? num.replace(/\./g, '') : num)
+  const importo = aCentesimiModulo(raw.replace(/^[+-]/, ''))
   if (!importo) return null
 
   let tipo: Tipo = raw.startsWith('+') ? 'entrata' : 'uscita'
+  let esplicito = /^[+-]/.test(raw)
   let data = base
   const resto: string[] = []
   tokens.forEach((t, k) => {
     if (k === i) return
     const d = parseDataToken(t, oggi)
     if (d) data = d
-    else if (norm(t) === 'investimento') tipo = 'investimento'
-    else if (norm(t) === 'dare') tipo = 'da_dare'
+    else if (norm(t) === 'investimento') (tipo = 'investimento'), (esplicito = true)
+    else if (norm(t) === 'dare') (tipo = 'da_dare'), (esplicito = true)
     else resto.push(t)
   })
 
@@ -82,7 +84,17 @@ export function parseRapido(input: string, imp: Impostazioni, oggi: string, base
 
   // categoria: nome o parola chiave (anche di più parole) come parole intere nel testo
   const testo = ` ${parole(nota.join(' '))} `
-  const cat = imp.categorie.find((c) => [c.nome, ...c.parole].some((p) => parole(p) && testo.includes(` ${parole(p)} `)))
-  const categoria = cat?.nome ?? imp.categorie.find((c) => c.nome === 'Altro')?.nome ?? 'Altro'
+  const perParola = imp.categorie.find((c) => [c.nome, ...c.parole].some((p) => parole(p) && testo.includes(` ${parole(p)} `)))?.nome
+  const nomi = imp.categorie.map((c) => c.nome)
+  // la categoria già usata per la stessa nota vince sulle parole chiave, ma "Altro" no: vuol dire solo "mai classificata"
+  const scegli = (t: Tipo) => {
+    const imparata = categoriaImparata(storico, nota.join(' '), t, nomi)
+    return imparata && imparata !== 'Altro' ? imparata : (perParola ?? 'Altro')
+  }
+  let categoria = scegli(tipo)
+  if (!esplicito && categoria === 'Lavoro') {
+    tipo = 'entrata'
+    categoria = scegli(tipo)
+  }
   return { data, importo, tipo, metodo, categoria, nota: nota.join(' ') }
 }

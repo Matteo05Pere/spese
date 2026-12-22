@@ -15,7 +15,7 @@ export function totali(movs: Movimento[]): Totali {
   const t: Totali = { entrate: 0, uscite: 0, saldo: 0, investimenti: 0, daDare: 0, perMetodo: {} }
   for (const m of movs) {
     if (m.tipo === 'investimento') t.investimenti += m.importo
-    else if (m.tipo === 'da_dare') t.daDare += m.importo
+    else if (m.tipo === 'da_dare') t.daDare += m.chiuso ? 0 : m.importo
     else {
       const pm = (t.perMetodo[m.metodo] ??= { entrate: 0, uscite: 0 })
       if (m.tipo === 'entrata') (t.entrate += m.importo), (pm.entrate += m.importo)

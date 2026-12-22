@@ -1,49 +1,90 @@
-import { useRef, useState } from 'react'
-import { oggi } from '../date'
-import { aCentesimi } from '../money'
-import { uid, useStore } from '../store'
-import { TIPI, TIPO_LABEL, type Movimento, type Tipo } from '../types'
+import { useMemo, type FormEvent } from 'react'
+import { addGiorni, oggi } from '../date'
+import { euro } from '../format'
+import { frequenti } from '../frequenti'
+import { importoTesto, type ErroreFoglio, type ValoriFoglio } from '../oggi'
+import { useStore } from '../store'
+import { TIPO_LABEL, type Tipo } from '../types'
+import { IconaCategoria } from './IconaCategoria'
+import { Segmenti } from './Segmenti'
 
 /** Id del form: il pulsante Salva sta nel piede del foglio e lo richiama con form={ID_FORM}. */
 export const ID_FORM = 'mov-form'
 
-/** onFatto riceve il movimento già salvato. */
-export function MovForm({ iniziale, onFatto }: { iniziale: Partial<Movimento>; onFatto: (m: Movimento) => void }) {
-  const { dati, salva } = useStore()
+interface Props {
+  v: ValoriFoglio
+  modifica: boolean
+  daStorico: boolean // la categoria mostrata è proposta dallo storico, non scelta
+  errore: ErroreFoglio | null
+  onCambia: (x: Partial<ValoriFoglio>) => void
+  onInvio: (e: FormEvent) => void
+}
+
+/** I campi del foglio movimento; stato e salvataggio stanno in FoglioMovimento. */
+export function MovForm({ v, modifica, daStorico, errore, onCambia, onInvio }: Props) {
+  const { dati } = useStore()
   const { metodi, categorie } = dati.impostazioni
-  const [f, setF] = useState({
-    data: iniziale.data ?? oggi(),
-    importo: iniziale.importo ? (iniziale.importo / 100).toFixed(2).replace('.', ',') : '',
-    tipo: iniziale.tipo ?? ('uscita' as Tipo),
-    metodo: iniziale.metodo ?? metodi[0] ?? '',
-    categoria: iniziale.categoria ?? 'Altro',
-    nota: iniziale.nota ?? '',
-  })
-  const [err, setErr] = useState('')
-  const invio = useRef(false) // un solo salvataggio alla volta: il doppio invio non duplica il movimento
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
-  const invia = async (e: React.FormEvent) => {
-    e.preventDefault()
-    const importo = aCentesimi(f.importo)
-    if (!importo) return setErr('Importo non valido (es. 12,50)')
-    if (!f.data) return setErr('Data mancante')
-    if (invio.current) return
-    invio.current = true
-    const m: Movimento = { ...iniziale, id: iniziale.id ?? uid(), data: f.data, importo, tipo: f.tipo, metodo: f.metodo, categoria: f.categoria, nota: f.nota.trim() }
-    const ok = await salva(m)
-    invio.current = false
-    if (ok) onFatto(m)
-    else setErr('Salvataggio non riuscito, riprova')
-  }
+  const o = oggi()
+  const pronte = useMemo(() => (modifica ? [] : frequenti(dati.movimenti, o, 6, categorie.map((c) => c.nome))), [modifica, dati.movimenti, categorie, o])
+  const invalido = (campo: ErroreFoglio['campo']) => (errore?.campo === campo ? { 'aria-invalid': true, 'aria-describedby': 'mov-err' } : {})
+  const altro = v.tipo !== 'uscita' && v.tipo !== 'entrata'
   return (
-    <form id={ID_FORM} className="form" onSubmit={invia}>
-      <label>Data<input type="date" value={f.data} onChange={set('data')} required /></label>
-      <label>Importo (€)<input data-autofocus inputMode="decimal" value={f.importo} onChange={set('importo')} placeholder="0,00" aria-invalid={err.startsWith('Importo') || undefined} aria-describedby={err ? 'err-mov' : undefined} /></label>
-      <label>Tipo<select value={f.tipo} onChange={set('tipo')}>{TIPI.map((t) => <option key={t} value={t}>{TIPO_LABEL[t]}</option>)}</select></label>
-      <label>Metodo<select value={f.metodo} onChange={set('metodo')}>{[...new Set([...metodi, f.metodo])].map((m) => <option key={m}>{m}</option>)}</select></label>
-      <label>Categoria<select value={f.categoria} onChange={set('categoria')}>{[...new Set([...categorie.map((c) => c.nome), f.categoria])].map((c) => <option key={c}>{c}</option>)}</select></label>
-      <label>Nota<input value={f.nota} onChange={set('nota')} /></label>
-      {err && <p id="err-mov" className="err" role="alert">{err}</p>}
+    <form id={ID_FORM} className="oggi-form" onSubmit={onInvio} noValidate>
+      <label className="oggi-importo">Importo (€)
+        <input id="mov-importo" data-autofocus inputMode="decimal" enterKeyHint="done" autoComplete="off" placeholder="0,00" value={v.importo}
+          onFocus={(e) => e.target.select()} onChange={(e) => onCambia({ importo: e.target.value })} {...invalido('importo')} />
+      </label>
+      {errore && <p id="mov-err" className="err" role="alert">{errore.testo}</p>}
+      {pronte.length > 0 && (
+        <div className="oggi-frequenti" role="group" aria-label="Spese frequenti: riempiono il foglio">
+          {pronte.map((p) => (
+            <button key={`${p.nota}|${p.metodo}`} type="button" className="chip" onClick={() => onCambia({ ...p, importo: importoTesto(p.importo) })}>
+              {p.nota} {euro(p.importo)}
+            </button>
+          ))}
+        </div>
+      )}
+      <Segmenti<Tipo | 'altro'> etichetta="Tipo" valori={[['uscita', 'Uscita'], ['entrata', 'Entrata'], ['altro', 'Altro tipo']]} valore={altro ? 'altro' : v.tipo}
+        onCambia={(t) => onCambia({ tipo: t === 'altro' ? 'da_dare' : t })} />
+      {altro && <Scelta etichetta="Altro tipo" valori={['da_dare', 'investimento']} testo={(t) => TIPO_LABEL[t]} valore={v.tipo} onCambia={(tipo) => onCambia({ tipo })} />}
+      {modifica && v.tipo === 'da_dare' && (
+        <label className="oggi-saldato"><input type="checkbox" checked={v.chiuso} onChange={(e) => onCambia({ chiuso: e.target.checked })} />Saldato</label>
+      )}
+      <label>Nota<input value={v.nota} enterKeyHint="done" autoComplete="off" onChange={(e) => onCambia({ nota: e.target.value })} placeholder="es. caffè" /></label>
+      <fieldset>
+        <legend>Categoria <span aria-live="polite">{daStorico && `· ${v.categoria}, come le altre volte`}</span></legend>
+        <div className="oggi-categorie">
+          {[...new Set([...categorie.map((c) => c.nome), v.categoria])].map((c) => (
+            <label key={c} className="chip">
+              <input type="radio" name="mov-categoria" className="sr-only" checked={c === v.categoria}
+                // un tocco sulla categoria già proposta la conferma: un radio già scelto non manda "change"
+                onClick={() => onCambia({ categoria: c })} onChange={() => onCambia({ categoria: c })} />
+              <span><IconaCategoria nome={c} />{c}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <Scelta etichetta="Metodo" valori={[...new Set([...metodi, v.metodo])]} testo={(m) => m} valore={v.metodo} onCambia={(metodo) => onCambia({ metodo })} />
+      <Scelta etichetta="Data" valori={[o, addGiorni(o, -1)]} testo={(d) => (d === o ? 'Oggi' : 'Ieri')} valore={v.data} onCambia={(data) => onCambia({ data })}>
+        <input id="mov-data" type="date" aria-label="Altra data" value={v.data} onChange={(e) => onCambia({ data: e.target.value })} {...invalido('data')} />
+      </Scelta>
     </form>
+  )
+}
+
+function Scelta<T extends string>({ etichetta, valori, testo, valore, onCambia, children }: { etichetta: string; valori: T[]; testo: (v: T) => string; valore: T; onCambia: (v: T) => void; children?: React.ReactNode }) {
+  return (
+    <fieldset>
+      <legend>{etichetta}</legend>
+      <div className="chips">
+        {valori.map((x) => (
+          <label key={x} className="chip">
+            <input type="radio" name={`mov-${etichetta}`} className="sr-only" checked={x === valore} onChange={() => onCambia(x)} />
+            <span>{testo(x)}</span>
+          </label>
+        ))}
+        {children}
+      </div>
+    </fieldset>
   )
 }

@@ -42,8 +42,8 @@ export function NotaGiorno({ giorno }: { giorno: string }) {
     return () => (document.removeEventListener('visibilitychange', nascosta), window.removeEventListener('pagehide', salva), void salva())
   }, [])
   return (
-    <label className="card">Nota del giorno
-      <textarea rows={3} value={t} onChange={(e) => setT(e.target.value)} onBlur={salva} placeholder="Cosa hai fatto, a grandi linee…" />
+    <label className="card oggi-nota">Nota del giorno
+      <textarea rows={1} value={t} onChange={(e) => setT(e.target.value)} onBlur={salva} placeholder="Cosa hai fatto, a grandi linee…" />
     </label>
   )
 }

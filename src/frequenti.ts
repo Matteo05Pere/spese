@@ -5,12 +5,12 @@ import type { Movimento, Tipo } from './types'
 
 export type Frequente = Pick<Movimento, 'tipo' | 'importo' | 'metodo' | 'categoria' | 'nota'>
 
-/** Le uscite con nota ripetute almeno 3 volte negli ultimi 60 giorni, dalla più usata; valori dell'ultimo uso. */
-export function frequenti(movs: Movimento[], oggi: string, n = 6): Frequente[] {
+/** Le uscite con nota ripetute almeno 3 volte negli ultimi 60 giorni, dalla più usata; valori dell'ultimo uso. Con `categorie` esclude quelle che non esistono più. */
+export function frequenti(movs: Movimento[], oggi: string, n = 6, categorie?: string[]): Frequente[] {
   const da = addGiorni(oggi, -59)
   const gruppi = new Map<string, { ultimo: Movimento; usi: number }>()
   for (const m of ordina(movs)) {
-    if (m.tipo !== 'uscita' || !m.nota.trim() || m.data < da || m.data > oggi) continue
+    if (m.tipo !== 'uscita' || !m.nota.trim() || m.data < da || m.data > oggi || (categorie && !categorie.includes(m.categoria))) continue
     const k = `${norm(m.nota.trim())}|${m.metodo}`
     const g = gruppi.get(k)
     if (g) g.usi++
