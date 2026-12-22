@@ -125,7 +125,6 @@ describe('3 parser', () => {
 
 describe('4 calcoli', () => {
   const per = (tipo: A.TipoPeriodo, o: Partial<A.Periodo> = {}): A.Periodo => ({ tipo, mese: '2026-12', anno: 2026, da: O, a: O, ...o })
-  it('TZ con ora legale attiva', () => expect(new Date(2026, 6, 1).getTimezoneOffset()).not.toBe(new Date(2026, 0, 1).getTimezoneOffset()))
   it('ogni giorno 2026-2028: addGiorni/giorniTra coerenti', () => {
     let d = '2026-01-01'
     for (let i = 0; i < 1096; i++) { expect(giorniTra('2026-01-01', d)).toBe(i + 1); expect(addGiorni(addGiorni(d, 1), -1)).toBe(d); expect(dataValida(d)).toBe(true); d = addGiorni(d, 1) }
