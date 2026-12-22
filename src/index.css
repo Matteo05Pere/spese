@@ -28,9 +28,18 @@ button.link { background:none; border:none; color:var(--p); text-decoration:unde
 .cella small { font-size:.62rem; line-height:1.1 } .cella.oggi { border-color:var(--p); border-width:2px }
 .tab { width:100%; border-collapse:collapse; background:#fff; font-size:.85rem } .tab th, .tab td { padding:6px; border-bottom:1px solid var(--bd); text-align:right } .tab th:first-child, .tab td:first-child { text-align:left }
 .barre { list-style:none; padding:0; margin:0 } .barre li { display:grid; grid-template-columns: 90px 1fr auto; gap:6px; align-items:center; font-size:.78rem; margin:4px 0 }
-.barre .lab { overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .barre .bb { display:flex; flex-direction:column; gap:2px } .barre i { display:block; height:8px; border-radius:4px; min-width:2px }
+.barre .lab { overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .barre .bb { display:flex; flex-direction:column; gap:2px } .barre i { display:block; height:8px; border-radius:4px }
 .b-out { background:var(--out) } .b-in { background:var(--in) }
 nav { position:fixed; bottom:0; left:0; right:0; display:flex; background:#fff; border-top:1px solid var(--bd); padding-bottom: env(safe-area-inset-bottom) }
 nav button { flex:1; background:none; color:var(--mut); border:none; border-radius:0; font-size:.72rem; padding:10px 2px; min-height:48px }
 nav button.attivo { color:var(--p); font-weight:700; box-shadow: inset 0 3px 0 var(--p) }
 :focus-visible { outline:2px solid var(--p); outline-offset:2px }
+
+/* telefono: i campi non devono allargare la griglia oltre lo schermo */
+input, select, textarea { min-width: 0; max-width: 100% }
+.form > label { min-width: 0 }
+.lista li > div { overflow-wrap: anywhere }
+button.icona, .nav button { min-width: 44px; min-height: 44px }
+button.link { padding: 10px 8px; min-height: 44px }
+.cella small { white-space: nowrap }
+.msg-sticky { position: sticky; top: 0; z-index: 2 }

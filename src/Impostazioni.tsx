@@ -13,6 +13,7 @@ function scarica(nome: string, testo: string, tipo: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000) // alcuni browser avviano il download in ritardo
 }
 
+const invioSalva = (e: React.KeyboardEvent<HTMLInputElement>) => e.key === 'Enter' && e.currentTarget.blur()
 const stessoNome = (a: string, b: string) => norm(a.trim()) === norm(b.trim())
 
 export function Impostazioni() {
@@ -67,6 +68,7 @@ export function Impostazioni() {
       const testo = await f.text()
       if (f.name.toLowerCase().endsWith('.csv')) {
         const nuovi = fromCsv(testo)
+        if (!nuovi.length) throw new Error('il CSV non contiene movimenti')
         const chiave = (m: { data: string; importo: number; tipo: string; metodo: string; categoria: string; nota: string }) => [m.data, m.importo, m.tipo, m.metodo, m.categoria, m.nota].join('|')
         const esistenti = new Set(dati.movimenti.map(chiave))
         const doppi = nuovi.filter((m) => esistenti.has(chiave(m))).length
@@ -100,13 +102,13 @@ export function Impostazioni() {
   return (
     <>
       <h2>Impostazioni</h2>
-      {msg && <p className="card" role="status">{msg}</p>}
+      {msg && <p className="card msg-sticky" role="status">{msg}</p>}
       <section className="card">
         <h3>Metodi di pagamento</h3>
         <ul className="lista">
           {metodi.map((m) => (
             <li key={m}>
-              <input defaultValue={m} aria-label={`Rinomina ${m}`} onBlur={(e) => rinomina('metodo', m, e.target.value, e.target)} />
+              <input defaultValue={m} aria-label={`Rinomina ${m}`} onKeyDown={invioSalva} onBlur={(e) => rinomina('metodo', m, e.target.value, e.target)} />
               <button className="icona" aria-label={`Elimina ${m}`} disabled={inUso('metodo', m) || metodi.length < 2} title={inUso('metodo', m) ? 'In uso' : ''} onClick={() => modImp((i) => ({ ...i, metodi: i.metodi.filter((x) => x !== m) }))}>✕</button>
             </li>
           ))}
@@ -121,9 +123,9 @@ export function Impostazioni() {
         <ul className="lista">
           {categorie.map((c, i) => (
             <li key={i} className="cat">
-              <input key={c.nome} defaultValue={c.nome} aria-label={`Rinomina ${c.nome}`} onBlur={(e) => rinomina('categoria', c.nome, e.target.value, e.target)} />
-              <input key={c.parole.join(',')} defaultValue={c.parole.join(', ')} aria-label={`Parole chiave di ${c.nome}`} onBlur={(e) => parole(c.nome, e.target.value, e.target)} />
-              <button className="icona" aria-label={`Elimina ${c.nome}`} disabled={inUso('categoria', c.nome) || c.nome === 'Altro'} title={inUso('categoria', c.nome) ? 'In uso' : ''} onClick={() => modImp((x) => ({ ...x, categorie: x.categorie.filter((y) => y.nome !== c.nome) }))}>✕</button>
+              <input key={c.nome} defaultValue={c.nome} aria-label={`Rinomina ${c.nome}`} onKeyDown={invioSalva} onBlur={(e) => rinomina('categoria', c.nome, e.target.value, e.target)} />
+              <input key={c.parole.join(',')} defaultValue={c.parole.join(', ')} aria-label={`Parole chiave di ${c.nome}`} onKeyDown={invioSalva} onBlur={(e) => parole(c.nome, e.target.value, e.target)} />
+              <button className="icona" aria-label={`Elimina ${c.nome}`} disabled={inUso('categoria', c.nome) || c.nome === 'Altro'} title={inUso('categoria', c.nome) ? 'In uso' : ''} onClick={() => (!c.parole.length || confirm(`Eliminare la categoria "${c.nome}" e le sue parole chiave?`)) && modImp((x) => ({ ...x, categorie: x.categorie.filter((y) => y.nome !== c.nome) }))}>✕</button>
             </li>
           ))}
         </ul>

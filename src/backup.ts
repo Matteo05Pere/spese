@@ -9,7 +9,12 @@ const str = (x: unknown): x is string => typeof x === 'string'
 
 /** Valida tutta la struttura: un file sbagliato non deve distruggere né rompere i dati esistenti. */
 export function fromJson(s: string): Dati {
-  const o = JSON.parse(s.replace(/^\uFEFF/, ''))
+  let o: any
+  try {
+    o = JSON.parse(s.replace(/^\uFEFF/, ''))
+  } catch {
+    throw new Error('File JSON non valido')
+  }
   const imp = o?.impostazioni
   if (
     !o || !Array.isArray(o.movimenti) ||

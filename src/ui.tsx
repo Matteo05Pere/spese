@@ -127,7 +127,7 @@ export function Barre({ righe }: { righe: { label: string; valori: { v: number; 
       {righe.map((r) => (
         <li key={r.label}>
           <span className="lab">{r.label}</span>
-          <span className="bb">{r.valori.map((x, i) => <i key={i} className={x.cls} style={{ width: `${(Math.abs(x.v) / max) * 100}%` }} />)}</span>
+          <span className="bb">{r.valori.map((x, i) => <i key={i} className={x.cls} style={{ width: `${(Math.abs(x.v) / max) * 100}%`, minWidth: x.v ? 2 : 0 }} />)}</span>
           <span className="val">{r.testo}</span>
         </li>
       ))}

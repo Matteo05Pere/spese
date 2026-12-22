@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { filtra, giorniAZero, mediaGiornaliera, perCategoria, perGiorno, perMese, topSpese, totali, type Filtro } from './calc'
 import { addGiorni, dataLunga, fmtData, giorniNelMese, MESI, MESI_BREVI, oggi } from './date'
-import { euro } from './money'
+import { breve, euro } from './money'
 import { useStore } from './store'
 import { Barre, ListaMov, MovForm, Rapido, RiquadroTotali } from './ui'
 import { TIPI, TIPO_LABEL } from './types'
@@ -83,8 +83,8 @@ export function Calendario({ mese, setMese, apri }: { mese: string; setMese: (m:
           return (
             <button key={g} className={`cella${g === oggi() ? ' oggi' : ''}`} onClick={() => apri(g)} aria-label={`${i + 1} ${MESI[m - 1]}: uscite ${euro(t.uscite)}${t.entrate > 0 ? `, entrate ${euro(t.entrate)}` : ''}`}>
               <span>{i + 1}</span>
-              {t.uscite > 0 && <small className="out">{euro(t.uscite)}</small>}
-              {t.entrate > 0 && <small className="in">+{euro(t.entrate)}</small>}
+              {t.uscite > 0 && <small className="out">{breve(t.uscite)}</small>}
+              {t.entrate > 0 && <small className="in">+{breve(t.entrate)}</small>}
             </button>
           )
         })}
@@ -111,6 +111,7 @@ export function Elenco({ apri }: { apri: (g: string) => void }) {
         <label>Cerca<input type="search" value={f.testo ?? ''} onChange={set('testo')} placeholder="testo o categoria" /></label>
         <button type="button" className="sec" onClick={() => setF({})}>Azzera filtri</button>
       </form>
+      {f.da && f.a && f.da > f.a && <p className="err" role="alert">Intervallo non valido: "Dal" è dopo "Al".</p>}
       <RiquadroTotali t={totali(res)} titolo={`${res.length} movimenti`} />
       {res.length > 300 && <p className="vuoto">Mostro i primi 300 — restringi i filtri per vedere gli altri.</p>}
       <ListaMov movs={res.slice(0, 300)} mostraData />
@@ -158,6 +159,7 @@ export function Grafici({ mese }: { mese: string }) {
   const [per, setPer] = useState<Periodo>('mese')
   const [m, setM] = useState(mese)
   const [a, setA] = useState(Number(mese.slice(0, 4)))
+  const [aTesto, setATesto] = useState(String(a)) // si applica solo con 4 cifre, così il campo si può svuotare
   const tutte = dati.movimenti
   let da: string, al: string
   if (per === 'mese') (da = `${m}-01`), (al = `${m}-${giorniNelMese(+m.slice(0, 4), +m.slice(5))}`)
@@ -180,7 +182,7 @@ export function Grafici({ mese }: { mese: string }) {
       <div className="card form">
         <label>Periodo<select value={per} onChange={(e) => setPer(e.target.value as Periodo)}><option value="mese">Mese</option><option value="anno">Anno</option><option value="tutto">Tutto</option></select></label>
         {per === 'mese' && <label>Mese<input type="month" value={m} onChange={(e) => e.target.value && setM(e.target.value)} /></label>}
-        {per === 'anno' && <label>Anno<input type="number" value={a} onChange={(e) => e.target.value && setA(+e.target.value)} /></label>}
+        {per === 'anno' && <label>Anno<input inputMode="numeric" value={aTesto} onChange={(e) => (setATesto(e.target.value), /^\d{4}$/.test(e.target.value) && setA(+e.target.value))} /></label>}
       </div>
       <RiquadroTotali t={t} />
       <section className="card tot">
