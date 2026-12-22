@@ -4,13 +4,12 @@ import { Icona } from '../components/Icone'
 import { RiquadroTotali } from '../components/RiquadroTotali'
 import { MESI, oggi } from '../date'
 import { euro } from '../format'
-import { fuocoTitolo } from '../fuoco'
 import { useStato } from '../stato'
 import { useStore } from '../store'
 
 export function AnnoVista() {
   const { dati } = useStore()
-  const { anno, setAnno, setMese, setVista } = useStato()
+  const { anno, setAnno, setMese, vai } = useStato()
   const movs = dati.movimenti.filter((m) => m.data.startsWith(String(anno)))
   const pm = perMese(movs)
   const righe = MESI.map((nome, i) => {
@@ -22,12 +21,7 @@ export function AnnoVista() {
   const { media, mesi } = mediaMensile(movs)
   const diff = movs.length ? variazione(dati.movimenti, String(anno), String(anno - 1)) : null
   const adesso = oggi()
-  const apri = (k: string) => {
-    setMese(k)
-    setVista('mese')
-    window.scrollTo(0, 0)
-    fuocoTitolo() // la riga toccata sparisce
-  }
+  const apri = (k: string) => (setMese(k), vai('Calendario', 'mese'))
   return (
     <>
       <div className="frecce">

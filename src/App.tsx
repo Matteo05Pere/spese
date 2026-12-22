@@ -17,16 +17,22 @@ const VOCI: [Sezione, NomeIcona][] = [['Oggi', 'oggi'], ['Calendario', 'calendar
 
 export default function App() {
   const { errore, dati } = useStore()
-  const { sezione, vai, setGiorno, foglio, apriFoglio, chiudiFoglio } = useStato()
+  const { sezione, vista, vai, setGiorno, foglio, apriFoglio, chiudiFoglio } = useStato()
   const Schermata = SCHERMATE[sezione]
 
-  useEffect(() => { window.scrollTo(0, 0) }, [sezione])
+  useEffect(() => { window.scrollTo(0, 0) }, [sezione, vista])
   const precedente = useRef(sezione)
   useEffect(() => {
     document.title = `${sezione} · Spese`
     if (precedente.current !== sezione) fuocoTitolo() // non al primo avvio
     precedente.current = sezione
   }, [sezione])
+  const vistaPrima = useRef(vista)
+  useEffect(() => {
+    // da Anno a mese e ritorno: solo se l'elemento con il focus è sparito, non quando si usa l'interruttore
+    if (vistaPrima.current !== vista && document.activeElement === document.body) fuocoTitolo()
+    vistaPrima.current = vista
+  }, [vista])
 
   // voce già attiva: torna in cima (e, in Oggi, alla data di oggi)
   const tocca = (s: Sezione) => {

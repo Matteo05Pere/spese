@@ -1,24 +1,19 @@
-/* ==== TOKEN ==== contrasti in docs/studio-interfaccia-riferimenti.md. Nessun colore fisso fuori da questa sezione. */
+/* ==== TOKEN ==== contrasti in docs/studio-interfaccia-riferimenti.md. Nessun colore fisso fuori da questa sezione. Ogni colore è light-dark(chiaro, scuro). */
 :root {
   color-scheme: light dark;
-  --bg:#f3f6f5; --card:#ffffff; --card2:#e9efed; --t:#15201f; --mut:#52605e; --bd:#d3dcda; --ctl:#7b8a87;
-  --p:#0f766e; --p-on:#ffffff; --p-soft:#d5efeb; --p-on-soft:#0b534d; --in:#13713a; --out:#b3363b; --warn:#8a5200;
-  --dis:#e2e8e6; --su-dis:#5a6866;
-  --bar-in:#2b9457; --bar-out:#cf5f5f; --h1:#fbe9e7; --h2:#f6d0cc; --h3:#efb1ac; --h4:#e58f8a;
-  --toast:#22302e; --toast-t:#ffffff; --toast-a:#7fe0d4;
+  --bg:light-dark(#f3f6f5, #0e1514); --card:light-dark(#ffffff, #18211f); --card2:light-dark(#e9efed, #24302e); --t:light-dark(#15201f, #e6eeec); --mut:light-dark(#52605e, #a3b3b0); --bd:light-dark(#d3dcda, #2e3b39); --ctl:light-dark(#7b8a87, #71827f);
+  --p:light-dark(#0f766e, #5ecfc2); --p-on:light-dark(#ffffff, #00332e); --p-soft:light-dark(#d5efeb, #173f3b); --p-on-soft:light-dark(#0b534d, #a5ece3); --in:light-dark(#13713a, #74cf93); --out:light-dark(#b3363b, #f29a96); --warn:light-dark(#8a5200, #ecb765);
+  --dis:light-dark(#e2e8e6, #2a3634); --su-dis:light-dark(#5a6866, #9dacaa);
+  --bar-in:light-dark(#2b9457, #5bb97b); --bar-out:light-dark(#cf5f5f, #dd7f7b); --h1:light-dark(#fbe9e7, #33211f); --h2:light-dark(#f6d0cc, #4c2b29); --h3:light-dark(#efb1ac, #693735); --h4:light-dark(#e58f8a, #874541);
+  --toast:light-dark(#22302e, #e6eeec); --toast-t:light-dark(#ffffff, #15201f); --toast-a:light-dark(#7fe0d4, #0b534d);
   --ombra:0 4px 16px rgb(0 0 0 / .18);
   --r-campo:8px; --r-card:12px; --r-foglio:20px;
   --sa-t:env(safe-area-inset-top); --sa-r:env(safe-area-inset-right); --sa-b:env(safe-area-inset-bottom); --sa-l:env(safe-area-inset-left);
   --barra:calc(4rem + var(--sa-b)); /* altezza della barra in basso */
   --lato:0px; /* larghezza della barra laterale */
 }
-@media (prefers-color-scheme: dark) { :root {
-  --bg:#0e1514; --card:#18211f; --card2:#24302e; --t:#e6eeec; --mut:#a3b3b0; --bd:#2e3b39; --ctl:#71827f;
-  --p:#5ecfc2; --p-on:#00332e; --p-soft:#173f3b; --p-on-soft:#a5ece3; --in:#74cf93; --out:#f29a96; --warn:#ecb765;
-  --dis:#2a3634; --su-dis:#9dacaa;
-  --bar-in:#5bb97b; --bar-out:#dd7f7b; --h1:#33211f; --h2:#4c2b29; --h3:#693735; --h4:#874541;
-  --toast:#e6eeec; --toast-t:#15201f; --toast-a:#0b534d;
-} }
+/* tema scelto a mano in Impostazioni; senza attributo segue il sistema */
+:root[data-tema="chiaro"] { color-scheme:light } :root[data-tema="scuro"] { color-scheme:dark }
 
 /* ==== BASE ==== */
 * { box-sizing:border-box }
@@ -67,37 +62,31 @@ button.chip[aria-pressed="true"], .chip > input:checked + span { background:var(
 label.card { display:flex }
 .card > h3:first-child { margin-top:0 }
 .form { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px }
-.form > button, .form > .err, .form > label:last-of-type { grid-column:1/-1 }
+.form > .err, .form > label:last-of-type { grid-column:1/-1 }
 .row { display:flex; flex-wrap:wrap; gap:8px } .row input { flex:1 }
-.frecce { display:flex; align-items:center; gap:8px } .frecce h2 { flex:1; margin:0; text-align:center } .frecce input { flex:1 }
-.scorri { overflow-x:auto }
+.frecce { display:flex; align-items:center; gap:8px } .frecce h2 { flex:1; margin:0; text-align:center }
 
 /* ==== TOTALI E LISTE ==== */
-.tot { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px }
-.tot span { display:flex; flex-direction:column; font-size:.8125rem; color:var(--mut) } .tot b { font-size:1.125rem }
+.tot { display:flex; flex-wrap:wrap; gap:0 12px }
+.tot span { font-size:.8125rem; color:var(--mut) } .tot b { font-size:1rem; white-space:nowrap }
 .tot b:not(.in, .out) { color:var(--t) }
-.tot b, .sub, .importo, .tab td, .barre .val, .cella small, .gruppo-testa span { font-variant-numeric:tabular-nums }
+.tot b, .sub, .importo, .barre .val, .cella small, .gruppo-testa span { font-variant-numeric:tabular-nums }
 .sub { display:flex; flex-wrap:wrap; gap:4px 12px; margin:6px 0 0; font-size:.8125rem; color:var(--mut) }
 .lista { list-style:none; margin:8px 0; padding:0 }
 .lista li { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:6px 0; padding:8px 12px; background:var(--card); border:1px solid var(--bd); border-radius:var(--r-card) }
-.lista li > div { flex:1; min-width:0; overflow-wrap:anywhere } .lista small { font-size:.8125rem; color:var(--mut) }
-.lista li.cat input { flex:1 1 40% }
+.lista small { font-size:.8125rem; color:var(--mut) }
 .importo { white-space:nowrap; font-weight:600 }
 .gruppo-testa { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 8px; margin:16px 4px 6px; font-size:.8125rem; color:var(--mut) }
 .gruppo-testa h3 { margin:0; font-size:inherit }
-.colore-cat { --c:var(--c-chiaro) }
-@media (prefers-color-scheme: dark) { .colore-cat { --c:var(--c-scuro) } }
+.colore-cat { --c:light-dark(var(--c-chiaro), var(--c-scuro)) }
 .icona-cat { flex:none; display:grid; place-items:center; width:2.5rem; height:2.5rem; border-radius:var(--r-card); font-size:1.25rem; background:color-mix(in srgb, var(--c) 14%, var(--card)) }
 .anteprima { margin:6px 0; min-height:1.4em; font-size:.875rem; color:var(--p) }
 
-/* ==== CALENDARIO, TABELLA, BARRE ==== */
-.cal { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:3px }
+/* ==== CALENDARIO, BARRE ==== */
 .cal-h { text-align:center; font-size:.75rem; color:var(--mut) }
 .cella { display:flex; flex-direction:column; align-items:flex-start; gap:1px; min-width:0; min-height:58px; padding:3px; overflow:hidden; background:var(--card); color:var(--t); border-color:var(--bd); font-weight:400 }
 .cella small { font-size:.7rem; line-height:1.2; letter-spacing:-.03em; white-space:nowrap }
 .cella.oggi { border:2px solid var(--t) }
-.tab { width:100%; border-collapse:collapse; background:var(--card); font-size:.875rem }
-.tab th, .tab td { padding:6px; border-bottom:1px solid var(--bd); text-align:right; white-space:nowrap } .tab th:first-child { text-align:left }
 .barre { list-style:none; margin:0; padding:0 }
 .barre li { display:grid; grid-template-columns:minmax(0,6rem) minmax(2rem,1fr) auto; gap:8px; align-items:center; margin:6px 0; font-size:.8125rem }
 .barre .lab { overflow-wrap:anywhere } .barre .bb { display:flex; flex-direction:column; gap:2px }
@@ -135,19 +124,24 @@ main { max-width:640px; margin:0 auto }
 .toast button { flex:none; margin-right:-12px; background:none; border:0; color:var(--toast-a); font-weight:700 } .toast button:focus-visible { outline-color:var(--toast-a) }
 
 /* ==== SCHERMI LARGHI ==== barra laterale su PC e su telefono in orizzontale */
-@media (min-width:900px), (orientation:landscape) and (max-height:480px) {
+@media (min-width:900px), (min-width:500px) and (orientation:landscape) and (max-height:480px) {
   :root { --barra:0px; --lato:8.5rem }
   .barra { inset:0 auto 0 0; width:calc(var(--lato) + var(--sa-l)); flex-flow:column nowrap; overflow-y:auto; border-top:0; border-right:1px solid var(--bd); padding:calc(8px + var(--sa-t)) 0 var(--sa-b) var(--sa-l) }
   .barra button { flex:none; display:flex; align-items:center; justify-content:flex-start; min-height:48px; padding:4px 12px; font-size:.9375rem }
   .barra .ico { padding:3px 6px }
 }
+/* con la tastiera aperta la pagina si accorcia: mentre si scrive, barra e + lascerebbero troppo poco spazio */
+@media (max-width:499.98px) and (max-height:480px) {
+  :root:has(main :is(textarea, input:not([type="radio"], [type="checkbox"])):focus) { --barra:0px }
+  :root:has(main :is(textarea, input:not([type="radio"], [type="checkbox"])):focus) :is(.barra, .fab) { display:none }
+}
 @media (min-width:900px) {
   :root { --lato:12rem }
   main { max-width:1120px }
   /* due colonne: contenuto + <div class="lato">; con .filtri-lato la colonna stretta va a sinistra */
-  .colonne { display:grid; grid-template-columns:minmax(0,1fr) 22rem; grid-template-rows:auto 1fr; gap:0 24px; align-items:start }
+  .colonne { display:grid; grid-template-columns:minmax(0,1fr) min(22rem,50%); grid-template-rows:auto 1fr; gap:0 24px; align-items:start }
   .colonne > .lato { grid-column:2; grid-row:1 / span 2 }
-  .colonne.filtri-lato { grid-template-columns:20rem minmax(0,1fr) } .colonne.filtri-lato > .lato { grid-column:1 }
+  .colonne.filtri-lato { grid-template-columns:min(20rem,50%) minmax(0,1fr) } .colonne.filtri-lato > .lato { grid-column:1 }
   .affiancati { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 24px; align-items:start }
   .segmenti { max-width:20rem }
   .cella { min-height:84px; padding:6px } .cella small { font-size:.85rem; letter-spacing:0 }
@@ -177,9 +171,9 @@ main { max-width:640px; margin:0 auto }
 /* telefono: rapido, riepilogo, movimenti, nota; da 900 px due colonne */
 .oggi-colonne { display:flex; flex-direction:column } .oggi-colonne > div { display:contents }
 .oggi-riepilogo { order:1 } .oggi-movs { order:2 } .oggi-nota { order:3 }
-.oggi-colonne .card { margin:6px 0; padding:12px }
+.oggi-colonne .card { margin:6px 0; padding:10px 12px }
 .oggi-riepilogo > .card { margin:0; padding:0; border:0 }
-.oggi-riepilogo > .sub { margin-top:8px; padding-top:8px; border-top:1px solid var(--bd) } .oggi-riepilogo > .sub b { color:var(--t) }
+.oggi-riepilogo .sub { margin-top:2px } .oggi-riepilogo > .sub b { color:var(--t) }
 .oggi-nota textarea { field-sizing:content; max-height:40vh }
 @supports not (field-sizing:content) { .oggi-nota textarea { min-height:5rem } }
 .oggi-rapido .row { flex-wrap:nowrap; margin-top:4px }
@@ -191,7 +185,8 @@ main { max-width:640px; margin:0 auto }
 .oggi-lista li { margin:0; padding:0; border:0; border-radius:0 } .oggi-lista li + li { border-top:1px solid var(--bd) }
 .oggi-riga { display:flex; align-items:center; gap:12px; width:100%; min-height:60px; padding:8px 12px; background:none; border:0; border-radius:0; color:var(--t); font-weight:400; text-align:left }
 .oggi-riga:focus-visible { outline-offset:-3px }
-.oggi-testo { flex:1; min-width:0; overflow-wrap:anywhere } .oggi-testo small { display:block }
+.oggi-corpo { flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:0 12px } /* se lo spazio è poco (testo ingrandito) l'importo va sotto */
+.oggi-testo { flex:1 1 6rem; min-width:0; overflow-wrap:anywhere } .oggi-testo small { display:block }
 .oggi-riga.saldato, .oggi-riga.saldato .importo { color:var(--mut) }
 @media (hover:hover) { .oggi-riga:hover { background:var(--card2) } }
 /* foglio movimento */
@@ -206,7 +201,7 @@ main { max-width:640px; margin:0 auto }
 .oggi-form .oggi-saldato { flex-direction:row; align-items:center; gap:10px; min-height:44px; font-size:1rem; color:var(--t) } .oggi-saldato input { width:24px; min-height:24px; margin:0; accent-color:var(--p) }
 button.oggi-elimina { color:var(--out); border-color:var(--out) }
 @media (min-width:900px) {
-  .oggi-colonne { display:grid; grid-template-columns:minmax(0,1fr) 22rem; gap:0 24px; align-items:start } .oggi-colonne > div { display:block; min-width:0 }
+  .oggi-colonne { display:grid; grid-template-columns:minmax(0,1fr) min(22rem,50%); gap:0 24px; align-items:start } .oggi-colonne > div { display:block; min-width:0 }
   .oggi-data { max-width:26rem }
 }
 
@@ -257,6 +252,7 @@ button.oggi-elimina { color:var(--out); border-color:var(--out) }
 .cal-etichetta { padding:1px 8px; border-radius:999px; background:var(--p-soft); color:var(--p-on-soft); font-size:.75rem }
 .cal-barra { display:block; margin:6px 0; border-radius:4px; background:var(--card2) } .cal-barra i { display:block; height:8px; border-radius:4px; background:var(--bar-out) }
 .cal-sotto { display:flex; flex-wrap:wrap; gap:0 12px; font-size:.8125rem; color:var(--mut); font-variant-numeric:tabular-nums }
+@media (max-width:359.98px) { .cal-zona { margin-inline:-16px } .cal-griglia, .cal-sett { gap:1px } .cal-legenda { padding:0 16px } } /* da bordo a bordo: a 320 px ogni cella resta larga 44 */
 @media (min-width:900px) { .cal-griglia .cella { padding:6px } .cal-griglia .cella small { font-size:.85rem } }
 @media (forced-colors: active) { .cal-barra i { forced-color-adjust:none; background:CanvasText } .cal-corrente { border-color:Highlight } .cal-legenda { display:none } }
 

@@ -6,7 +6,11 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#f3f6f5" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0e1514" media="(prefers-color-scheme: dark)" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <script>
+      // tema scelto a mano, prima del primo disegno: così non c'è il lampo dell'altro tema (il resto lo fa src/tema.ts)
+      try { document.documentElement.dataset.tema = localStorage.getItem('spese:tema') || '' } catch {}
+    </script>
     <title>Spese</title>
   </head>
   <body>

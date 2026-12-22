@@ -2,7 +2,7 @@ import { addGiorni, dataValida, fmtData } from './date'
 import { norm } from './calc'
 import { categoriaImparata } from './frequenti'
 import { aCentesimiModulo } from './money'
-import type { Impostazioni, Movimento, Tipo } from './types'
+import type { Categoria, Impostazioni, Movimento, Tipo } from './types'
 
 export interface Bozza {
   data: string
@@ -33,6 +33,17 @@ function parseDataToken(t: string, oggi: string): string | null {
 
 // minuscolo, senza accenti né punteggiatura: confronto "a parole intere"
 const parole = (s: string) => norm(s).replace(/[^a-z0-9]+/g, ' ').trim()
+
+/**
+ * Categoria proposta per una nota: quella già usata per la stessa nota, poi nome o parola chiave (parole intere), poi "Altro".
+ * "Altro" nello storico non vince sulle parole chiave: vuol dire solo "mai classificata". Usata dal campo rapido e dal foglio.
+ */
+export function proponiCategoria(nota: string, tipo: Tipo, categorie: Categoria[], storico: Movimento[]): string {
+  const imparata = categoriaImparata(storico, nota, tipo, categorie.map((c) => c.nome))
+  if (imparata && imparata !== 'Altro') return imparata
+  const testo = ` ${parole(nota)} `
+  return categorie.find((c) => [c.nome, ...c.parole].some((p) => parole(p) && testo.includes(` ${parole(p)} `)))?.nome ?? 'Altro'
+}
 
 /**
  * `<importo> <testo> [metodo] [data]`, `+` davanti all'importo = entrata, `-` = uscita. Senza segno la categoria Lavoro è un'entrata ("100 stipendio").
@@ -82,15 +93,7 @@ export function parseRapido(input: string, imp: Impostazioni, oggi: string, base
     }
   }
 
-  // categoria: nome o parola chiave (anche di più parole) come parole intere nel testo
-  const testo = ` ${parole(nota.join(' '))} `
-  const perParola = imp.categorie.find((c) => [c.nome, ...c.parole].some((p) => parole(p) && testo.includes(` ${parole(p)} `)))?.nome
-  const nomi = imp.categorie.map((c) => c.nome)
-  // la categoria già usata per la stessa nota vince sulle parole chiave, ma "Altro" no: vuol dire solo "mai classificata"
-  const scegli = (t: Tipo) => {
-    const imparata = categoriaImparata(storico, nota.join(' '), t, nomi)
-    return imparata && imparata !== 'Altro' ? imparata : (perParola ?? 'Altro')
-  }
+  const scegli = (t: Tipo) => proponiCategoria(nota.join(' '), t, imp.categorie, storico)
   let categoria = scegli(tipo)
   if (!esplicito && categoria === 'Lavoro') {
     tipo = 'entrata'

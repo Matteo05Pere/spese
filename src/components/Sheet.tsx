@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { fuocoTitolo } from '../fuoco'
 import { Icona } from './Icone'
 
@@ -25,10 +25,11 @@ function Foglio({ titolo, onClose, children, piede }: Props) {
     const d = ref.current!
     d.showModal()
     ;(d.querySelector<HTMLElement>('[data-autofocus]') ?? d.querySelector('h2'))?.focus()
-    return () => {
-      d.close()
-      if (document.activeElement === document.body) fuocoTitolo() // chi l'ha aperto non c'è più (es. riga eliminata)
-    }
+    return () => d.close()
+  }, [])
+  // a DOM già aggiornato: se chi l'ha aperto è sparito (es. riga eliminata, anche nello stesso momento) il focus è rimasto sul body
+  useEffect(() => () => {
+    if (document.activeElement === document.body) fuocoTitolo()
   }, [])
   return (
     <dialog

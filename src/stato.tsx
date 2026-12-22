@@ -12,16 +12,15 @@ type Imposta<T> = Dispatch<SetStateAction<T>>
 /** Stato dell'interfaccia che sopravvive al cambio di sezione (i dati veri stanno in useStore). */
 interface Stato {
   sezione: Sezione
-  /** Cambia sezione e aggiunge una voce alla cronologia (il tasto Indietro torna qui). Se il foglio è aperto lo chiude. */
-  vai(s: Sezione): void
+  /** Cambia sezione (o vista del Calendario) e aggiunge una voce alla cronologia: il tasto Indietro torna qui. Se il foglio è aperto lo chiude. Si può chiamare anche più tardi, per esempio da un toast. */
+  vai(s: Sezione, vista?: VistaCalendario): void
   giorno: string
   setGiorno: Imposta<string>
   mese: string // YYYY-MM
   setMese: Imposta<string>
   anno: number
   setAnno: Imposta<number>
-  vista: VistaCalendario
-  setVista: Imposta<VistaCalendario>
+  vista: VistaCalendario // si cambia con vai('Calendario', vista)
   filtro: Filtro
   setFiltro: Imposta<Filtro>
   periodo: Periodo
@@ -46,14 +45,20 @@ export function dataNuovo(sezione: Sezione, vista: VistaCalendario, giorno: stri
   return oggi.startsWith(mese) ? oggi : `${mese}-01`
 }
 
-const daCronologia = (): Sezione => SEZIONI.find((s) => s === history.state?.sezione) ?? 'Oggi'
+/** Che cosa mostra una voce di cronologia. Il giorno non c'è apposta: tornando indietro dopo mezzanotte si scriverebbe sul giorno vecchio. */
+export function daCronologia(x: any): { sezione: Sezione; calendario?: { vista: VistaCalendario; mese: string; anno: number } } {
+  const sezione = SEZIONI.find((s) => s === x?.sezione) ?? 'Oggi'
+  const valido = sezione === 'Calendario' && (x.vista === 'mese' || x.vista === 'anno') && /^\d{4}-(0[1-9]|1[0-2])$/.test(x.mese) && Number.isInteger(x.anno)
+  return valido ? { sezione, calendario: { vista: x.vista, mese: x.mese, anno: x.anno } } : { sezione }
+}
 
 export function StatoProvider({ children }: { children: ReactNode }) {
-  const [sezione, mostra] = useState(daCronologia)
+  const [avvio] = useState(() => daCronologia(history.state))
+  const [sezione, mostra] = useState(avvio.sezione)
   const [giorno, setGiorno] = useState(oggi)
-  const [mese, setMese] = useState(() => oggi().slice(0, 7))
-  const [anno, setAnno] = useState(() => +oggi().slice(0, 4))
-  const [vista, setVista] = useState<VistaCalendario>('mese')
+  const [mese, setMese] = useState(() => avvio.calendario?.mese ?? oggi().slice(0, 7))
+  const [anno, setAnno] = useState(() => avvio.calendario?.anno ?? +oggi().slice(0, 4))
+  const [vista, setVista] = useState<VistaCalendario>(avvio.calendario?.vista ?? 'mese')
   const [filtro, setFiltro] = useState<Filtro>({})
   const [periodo, setPeriodo] = useState<Periodo>(() => ({ tipo: 'mese', mese: oggi().slice(0, 7), anno: +oggi().slice(0, 4), da: `${oggi().slice(0, 7)}-01`, a: oggi() }))
   const [bozza, setBozza] = useState('')
@@ -61,10 +66,23 @@ export function StatoProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     history.scrollRestoration = 'manual' // a ogni cambio di sezione si riparte dall'alto
-    const indietro = () => (setFoglio(null), mostra(daCronologia()))
+    const indietro = () => {
+      const { sezione, calendario } = daCronologia(history.state)
+      setFoglio(null)
+      mostra(sezione)
+      if (!calendario) return
+      setVista(calendario.vista)
+      setMese(calendario.mese)
+      setAnno(calendario.anno)
+    }
     window.addEventListener('popstate', indietro)
     return () => window.removeEventListener('popstate', indietro)
   }, [])
+  // la voce corrente segue sempre ciò che si vede (anche il mese cambiato con le frecce); chi naviga aggiunge solo la voce nuova
+  const conFoglio = !!foglio
+  useEffect(() => {
+    history.replaceState({ sezione, ...(conFoglio && { foglio: true }), ...(sezione === 'Calendario' && { vista, mese, anno }) }, '')
+  }, [sezione, vista, mese, anno, conFoglio])
 
   // PWA lasciata aperta oltre mezzanotte: al ritorno in primo piano "oggi" si aggiorna
   const ultimoOggi = useRef(oggi())
@@ -84,11 +102,16 @@ export function StatoProvider({ children }: { children: ReactNode }) {
     return () => (document.removeEventListener('visibilitychange', aggiorna), window.removeEventListener('focus', aggiorna))
   }, [])
 
-  const vai = (s: Sezione) => {
-    if (foglio) history.replaceState({ sezione: s }, '') // la voce del foglio diventa quella della nuova sezione
-    else if (s !== sezione) history.pushState({ sezione: s }, '')
+  // letto al momento della chiamata: un toast può chiamare vai() quando la sezione è già cambiata
+  const attuale = useRef({ sezione, vista, foglio })
+  attuale.current = { sezione, vista, foglio }
+  const vai = (s: Sezione, v?: VistaCalendario) => {
+    const { sezione, vista, foglio } = attuale.current
+    // con il foglio aperto la sua voce diventa quella della nuova sezione
+    if (!foglio && (s !== sezione || (v ?? vista) !== vista)) history.pushState({ sezione: s }, '')
     setFoglio(null)
     mostra(s)
+    if (v) setVista(v)
   }
   // Il foglio ha una sua voce di cronologia: Indietro chiude prima quello
   const apriFoglio = (iniziale: Partial<Movimento> = {}) => {
@@ -102,7 +125,7 @@ export function StatoProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <Ctx.Provider value={{ sezione, vai, giorno, setGiorno, mese, setMese, anno, setAnno, vista, setVista, filtro, setFiltro, periodo, setPeriodo, bozza, setBozza, foglio, apriFoglio, chiudiFoglio }}>
+    <Ctx.Provider value={{ sezione, vai, giorno, setGiorno, mese, setMese, anno, setAnno, vista, filtro, setFiltro, periodo, setPeriodo, bozza, setBozza, foglio, apriFoglio, chiudiFoglio }}>
       {children}
     </Ctx.Provider>
   )

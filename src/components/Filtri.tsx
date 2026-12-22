@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import { intervallo, type TipoPeriodo } from '../analisi'
-import type { Filtro } from '../calc'
+import { categorieDi, type Filtro } from '../calc'
 import { stileCategoria } from '../categorie-stile'
 import { MESI, oggi } from '../date'
 import { dataBreve } from '../format'
@@ -52,10 +52,17 @@ export function filtriAttivi(f: Filtro, o: string): { testo: string; senza: Filt
   return [
     t && { testo: `“${t}”`, senza: { ...f, testo: undefined } },
     (f.da || f.a) && { testo: etichettaPeriodo(f, o), senza: { ...f, da: undefined, a: undefined } },
-    f.categoria && { testo: f.categoria, senza: { ...f, categoria: undefined } },
+    ...categorieDi(f).map((c) => ({ testo: c, senza: conCategoria(f, c) })),
     f.metodo && { testo: f.metodo, senza: { ...f, metodo: undefined } },
-    f.tipo && { testo: TIPO_LABEL[f.tipo as Tipo] ?? f.tipo, senza: { ...f, tipo: undefined } },
+    (f.tipo || f.aperti) && { testo: f.aperti ? 'Da dare aperti' : (TIPO_LABEL[f.tipo as Tipo] ?? f.tipo), senza: { ...f, tipo: undefined, aperti: undefined } },
   ].filter((x) => !!x)
+}
+
+/** Aggiunge la categoria al filtro, o la toglie se c'è già. */
+export function conCategoria(f: Filtro, c: string): Filtro {
+  const ora = categorieDi(f)
+  const poi = ora.includes(c) ? ora.filter((x) => x !== c) : [...ora, c]
+  return { ...f, categoria: undefined, categorie: poi.length ? poi : undefined }
 }
 
 function Gruppo({ titolo, children }: { titolo: string; children: ReactNode }) {
@@ -76,9 +83,10 @@ export function Filtri({ filtro: f, onCambia }: { filtro: Filtro; onCambia: (f: 
   const mesi = [...new Set(movimenti.map((m) => m.data.slice(0, 7)))].sort().reverse()
   const mese = meseAttivo(f, o)
   // un secondo tocco sul chip attivo toglie il filtro
-  const chip = (k: 'categoria' | 'metodo' | 'tipo', v: string, testo: ReactNode = v) => (
-    <button key={v} type="button" className="chip" aria-pressed={f[k] === v} onClick={() => onCambia({ ...f, [k]: f[k] === v ? undefined : v })}>{testo}</button>
+  const chip = (k: string, attivo: boolean, poi: Filtro, testo: ReactNode = k) => (
+    <button key={k} type="button" className="chip" aria-pressed={attivo} onClick={() => onCambia(poi)}>{testo}</button>
   )
+  const scelte = categorieDi(f)
   const data = (k: 'da' | 'a', testo: string) => (
     <label>{testo}<input type="date" value={f[k] ?? ''} aria-invalid={invertite || undefined} aria-describedby={invertite ? idErr : undefined} onChange={(e) => onCambia({ ...f, [k]: e.target.value || undefined })} /></label>
   )
@@ -100,9 +108,12 @@ export function Filtri({ filtro: f, onCambia }: { filtro: Filtro; onCambia: (f: 
         {data('a', 'Al')}
       </div>
       {invertite && <p id={idErr} className="err" role="alert">La data “Dal” è dopo “Al”: correggi una delle due.</p>}
-      <Gruppo titolo="Categoria">{categorie.map((c) => chip('categoria', c.nome, <><i aria-hidden="true">{stileCategoria(c.nome).emoji}</i>{c.nome}</>))}</Gruppo>
-      <Gruppo titolo="Metodo">{metodi.map((m) => chip('metodo', m))}</Gruppo>
-      <Gruppo titolo="Tipo">{TIPI.map((t) => chip('tipo', t, TIPO_LABEL[t]))}</Gruppo>
+      <Gruppo titolo="Categorie (anche più di una)">{categorie.map((c) => chip(c.nome, scelte.includes(c.nome), conCategoria(f, c.nome), <><i aria-hidden="true">{stileCategoria(c.nome).emoji}</i>{c.nome}</>))}</Gruppo>
+      <Gruppo titolo="Metodo">{metodi.map((m) => chip(m, f.metodo === m, { ...f, metodo: f.metodo === m ? undefined : m }))}</Gruppo>
+      <Gruppo titolo="Tipo">
+        {TIPI.map((t) => chip(t, f.tipo === t, { ...f, tipo: f.tipo === t ? undefined : t, aperti: undefined }, TIPO_LABEL[t]))}
+        {f.tipo === 'da_dare' && chip('aperti', !!f.aperti, { ...f, aperti: !f.aperti || undefined }, 'Solo non saldati')}
+      </Gruppo>
     </div>
   )
 }

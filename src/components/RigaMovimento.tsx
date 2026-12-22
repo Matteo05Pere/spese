@@ -12,11 +12,13 @@ export function RigaMovimento({ m, mostraData }: { m: Movimento; mostraData?: bo
     <li>
       <button type="button" className={`oggi-riga${saldato ? ' saldato' : ''}`} aria-haspopup="dialog" onClick={() => apriFoglio(m)}>
         <IconaCategoria nome={m.categoria} />
-        <span className="oggi-testo">
-          {m.nota || m.categoria}{' '}
-          <small>{[mostraData && dataBreve(m.data), m.nota && m.categoria, m.metodo, tipo].filter(Boolean).join(' · ')}</small>
-        </span>{' '}
-        <b className={`importo${m.tipo === 'entrata' ? ' in' : ''}`}>{importoConSegno(m)}</b>
+        <span className="oggi-corpo">
+          <span className="oggi-testo">
+            {m.nota || m.categoria}{' '}
+            <small>{[mostraData && dataBreve(m.data), m.nota && m.categoria, m.metodo, tipo].filter(Boolean).join(' · ')}</small>
+          </span>{' '}
+          <b className={`importo${m.tipo === 'entrata' ? ' in' : ''}`}>{importoConSegno(m)}</b>
+        </span>
       </button>
     </li>
   )

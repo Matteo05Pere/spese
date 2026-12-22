@@ -14,14 +14,14 @@ export const ID_FORM = 'mov-form'
 interface Props {
   v: ValoriFoglio
   modifica: boolean
-  daStorico: boolean // la categoria mostrata è proposta dallo storico, non scelta
+  proposta: boolean // la categoria mostrata è ricavata dalla nota, non scelta
   errore: ErroreFoglio | null
   onCambia: (x: Partial<ValoriFoglio>) => void
   onInvio: (e: FormEvent) => void
 }
 
 /** I campi del foglio movimento; stato e salvataggio stanno in FoglioMovimento. */
-export function MovForm({ v, modifica, daStorico, errore, onCambia, onInvio }: Props) {
+export function MovForm({ v, modifica, proposta, errore, onCambia, onInvio }: Props) {
   const { dati } = useStore()
   const { metodi, categorie } = dati.impostazioni
   const o = oggi()
@@ -52,7 +52,7 @@ export function MovForm({ v, modifica, daStorico, errore, onCambia, onInvio }: P
       )}
       <label>Nota<input value={v.nota} enterKeyHint="done" autoComplete="off" onChange={(e) => onCambia({ nota: e.target.value })} placeholder="es. caffè" /></label>
       <fieldset>
-        <legend>Categoria <span aria-live="polite">{daStorico && `· ${v.categoria}, come le altre volte`}</span></legend>
+        <legend>Categoria <span aria-live="polite">{proposta && `· ${v.categoria}, proposta dalla nota`}</span></legend>
         <div className="oggi-categorie">
           {[...new Set([...categorie.map((c) => c.nome), v.categoria])].map((c) => (
             <label key={c} className="chip">

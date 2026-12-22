@@ -37,10 +37,10 @@ export const spostaMese = (mese: string, n: number) => {
 }
 
 export function Calendario() {
-  const { vista, setVista, mese, setAnno } = useStato()
+  const { vista, vai, mese, setAnno } = useStato()
   const cambia = (v: VistaCalendario) => {
     if (v === 'anno') setAnno(+mese.slice(0, 4))
-    setVista(v)
+    vai('Calendario', v)
   }
   return (
     <>

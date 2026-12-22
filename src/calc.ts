@@ -60,24 +60,31 @@ export function giorniAZero(movs: Movimento[], da: string, a: string) {
 export interface Filtro {
   da?: string
   a?: string
-  categoria?: string
+  categoria?: string // una sola: comoda per chi arriva da un'altra schermata
+  categorie?: string[] // si somma a `categoria`: basta che il movimento sia in una delle due
   metodo?: string
   tipo?: string
+  aperti?: boolean // solo i "da dare" non ancora saldati
   testo?: string
 }
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 export { norm }
 
+/** Le categorie scelte, da `categoria` e `categorie` insieme. Vuoto = tutte. */
+export const categorieDi = (f: Filtro) => [...new Set([...(f.categorie ?? []), ...(f.categoria ? [f.categoria] : [])])]
+
 export function filtra(movs: Movimento[], f: Filtro): Movimento[] {
   const t = f.testo ? norm(f.testo.trim()) : ''
+  const categorie = categorieDi(f)
   return movs.filter(
     (m) =>
       (!f.da || m.data >= f.da) &&
       (!f.a || m.data <= f.a) &&
-      (!f.categoria || m.categoria === f.categoria) &&
+      (!categorie.length || categorie.includes(m.categoria)) &&
       (!f.metodo || m.metodo === f.metodo) &&
       (!f.tipo || m.tipo === f.tipo) &&
+      (!f.aperti || (m.tipo === 'da_dare' && !m.chiuso)) &&
       (!t || norm(`${m.nota} ${m.categoria}`).includes(t)),
   )
 }

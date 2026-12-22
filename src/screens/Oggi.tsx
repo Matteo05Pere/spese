@@ -37,12 +37,12 @@ export function Oggi() {
         <div>
           <Rapido base={giorno} />
           <section className="oggi-movs" aria-label="Movimenti del giorno">
+            {movs.length ? <ListaMovimenti movs={movs} /> : <p className="vuoto">Nessun movimento. Scrivi sopra “1,5 caffè” o tocca +</p>}
             {daDare.numero > 0 && (
-              <button className="sec oggi-dadare" onClick={() => (setFiltro({ tipo: 'da_dare' }), vai('Movimenti'))}>
+              <button className="sec oggi-dadare" onClick={() => (setFiltro({ tipo: 'da_dare', aperti: true }), vai('Movimenti'))}>
                 <span>Da dare aperti ({daDare.numero})</span><b className="importo">{euro(daDare.totale)}</b><Icona nome="destra" dim={18} />
               </button>
             )}
-            {movs.length ? <ListaMovimenti movs={movs} /> : <p className="vuoto">Nessun movimento. Scrivi sopra “1,5 caffè” o tocca +</p>}
           </section>
         </div>
         <div>

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { version } from '../../package.json'
 import { fromCsv, fromJson, stessoNome, toCsv, toJson, unisciCsv } from '../backup'
 import { conBudget, rinominaVoce, senzaCategoria } from '../budget'
 import { IconaCategoria } from '../components/IconaCategoria'
 import { Icona } from '../components/Icone'
+import { Segmenti } from '../components/Segmenti'
 import { Sheet } from '../components/Sheet'
 import { useToast } from '../components/Toast'
 import { giorniTra, oggi } from '../date'
@@ -11,15 +13,16 @@ import { aCentesimiModulo } from '../money'
 import { serveBackup, ultimoBackup } from '../promemoria'
 import { scarica } from '../scarica'
 import { useStore } from '../store'
+import { leggiTema, scegliTema, TEMI } from '../tema'
 import type { Dati, Impostazioni as Imp, Movimento } from '../types'
 
-const VERSIONE = '2.0'
 type Chiave = 'metodo' | 'categoria'
 const quanti = (n: number, uno: string, tanti: string) => `${n} ${n === 1 ? uno : tanti}`
 const nomiDi = (i: Imp, k: Chiave) => (k === 'metodo' ? i.metodi : i.categorie.map((c) => c.nome))
 
 export function Impostazioni() {
   const { impostazioni } = useStore().dati
+  const [tema, setTema] = useState(leggiTema)
   const b = impostazioni.budget
   const conLimite = Object.keys(b?.perCategoria ?? {}).length
   const statoBudget = [b?.totale && `${euro(b.totale)} al mese`, conLimite && quanti(conLimite, 'categoria', 'categorie')].filter(Boolean).join(' · ')
@@ -30,6 +33,10 @@ export function Impostazioni() {
         <Sezione titolo="Budget" stato={statoBudget || 'Nessuno'}><FormBudget /></Sezione>
         <Sezione titolo="Categorie" stato={String(impostazioni.categorie.length)}><Elenco k="categoria" /></Sezione>
         <Sezione titolo="Metodi di pagamento" stato={String(impostazioni.metodi.length)}><Elenco k="metodo" /></Sezione>
+        <Sezione titolo="Tema" stato={TEMI.find(([t]) => t === tema)![1]}>
+          <Segmenti etichetta="Tema" valori={TEMI} valore={tema} onCambia={(t) => (scegliTema(t), setTema(t))} />
+          <p className="imp-testo">Automatico segue il tema del dispositivo. La scelta vale solo qui e non entra nel backup.</p>
+        </Sezione>
         <Sezione titolo="Informazioni"><Informazioni /></Sezione>
       </div>
     </div>
@@ -272,7 +279,7 @@ function Informazioni() {
   return (
     <>
       <dl className="imp-info">
-        <div><dt>Versione</dt><dd>{VERSIONE}</dd></div>
+        <div><dt>Versione</dt><dd>{version}</dd></div>
         <div><dt>Movimenti</dt><dd>{dati.movimenti.length}</dd></div>
         <div><dt>Giorni con una nota</dt><dd>{Object.keys(dati.note).length}</dd></div>
         <div><dt>Memoria protetta</dt><dd>{protetti === undefined ? 'non si sa' : protetti ? 'sì' : 'no'}</dd></div>
