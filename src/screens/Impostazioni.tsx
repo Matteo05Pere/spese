@@ -1,17 +1,10 @@
 import { useRef, useState } from 'react'
-import { norm } from './calc'
-import { fromCsv, fromJson, toCsv, toJson } from './backup'
-import { fmtData } from './date'
-import { useStore } from './store'
-import type { Dati } from './types'
-
-function scarica(nome: string, testo: string, tipo: string) {
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([testo], { type: tipo }))
-  a.download = nome
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 10000) // alcuni browser avviano il download in ritardo
-}
+import { norm } from '../calc'
+import { fromCsv, fromJson, toCsv, toJson } from '../backup'
+import { fmtData } from '../date'
+import { scarica } from '../scarica'
+import { useStore } from '../store'
+import type { Dati } from '../types'
 
 const invioSalva = (e: React.KeyboardEvent<HTMLInputElement>) => e.key === 'Enter' && e.currentTarget.blur()
 const stessoNome = (a: string, b: string) => norm(a.trim()) === norm(b.trim())
@@ -101,7 +94,6 @@ export function Impostazioni() {
 
   return (
     <>
-      <h2>Impostazioni</h2>
       {msg && <p className="card msg-sticky" role="status">{msg}</p>}
       <section className="card">
         <h3>Metodi di pagamento</h3>

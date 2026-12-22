@@ -1,49 +1,65 @@
-import { useEffect, useRef, useState } from 'react'
-import { Impostazioni } from './Impostazioni'
+import { useEffect, useRef } from 'react'
+import { FoglioMovimento } from './components/FoglioMovimento'
+import { Icona, type NomeIcona } from './components/Icone'
 import { oggi } from './date'
+import { fuocoTitolo } from './fuoco'
+import { serveBackup } from './promemoria'
+import { Analisi } from './screens/Analisi'
+import { Calendario } from './screens/Calendario'
+import { Impostazioni } from './screens/Impostazioni'
+import { Movimenti } from './screens/Movimenti'
+import { Oggi } from './screens/Oggi'
+import { useStato, type Sezione } from './stato'
 import { useStore } from './store'
-import { Anno, Calendario, Elenco, Giorno, Grafici } from './views'
 
-const TAB = ['Giorno', 'Mese', 'Elenco', 'Anno', 'Analisi', 'Impostazioni'] as const
-type Tab = (typeof TAB)[number]
+const SCHERMATE: Record<Sezione, () => React.ReactNode> = { Oggi, Calendario, Movimenti, Analisi, Impostazioni }
+const VOCI: [Sezione, NomeIcona][] = [['Oggi', 'oggi'], ['Calendario', 'calendario'], ['Movimenti', 'movimenti'], ['Analisi', 'analisi']]
 
 export default function App() {
-  const { errore } = useStore()
-  const [tab, setTab] = useState<Tab>('Giorno')
-  const [giorno, setGiorno] = useState(oggi())
-  const [mese, setMese] = useState(oggi().slice(0, 7))
-  const [anno, setAnno] = useState(new Date().getFullYear())
-  // PWA lasciata aperta oltre mezzanotte: al ritorno in primo piano "oggi" si aggiorna
-  const ieri = useRef(oggi())
+  const { errore, dati } = useStore()
+  const { sezione, vai, setGiorno, foglio, apriFoglio, chiudiFoglio } = useStato()
+  const Schermata = SCHERMATE[sezione]
+
+  useEffect(() => { window.scrollTo(0, 0) }, [sezione])
+  const precedente = useRef(sezione)
   useEffect(() => {
-    const aggiorna = () => {
-      const o = oggi(), v = ieri.current
-      if (o === v) return
-      ieri.current = o
-      setGiorno((g) => (g === v ? o : g))
-      setMese((m) => (m === v.slice(0, 7) ? o.slice(0, 7) : m))
-      setAnno((a) => (a === +v.slice(0, 4) ? +o.slice(0, 4) : a))
-    }
-    document.addEventListener('visibilitychange', aggiorna)
-    window.addEventListener('focus', aggiorna)
-    return () => (document.removeEventListener('visibilitychange', aggiorna), window.removeEventListener('focus', aggiorna))
-  }, [])
+    document.title = `${sezione} · Spese`
+    if (precedente.current !== sezione) fuocoTitolo() // non al primo avvio
+    precedente.current = sezione
+  }, [sezione])
+
+  // voce già attiva: torna in cima (e, in Oggi, alla data di oggi)
+  const tocca = (s: Sezione) => {
+    if (s !== sezione) return vai(s)
+    window.scrollTo(0, 0)
+    if (s === 'Oggi') setGiorno(oggi())
+  }
   return (
     <div className="app">
       <main>
-        {errore && <p className="err" role="alert">{errore}</p>}
-        {tab === 'Giorno' && <Giorno giorno={giorno} setGiorno={setGiorno} />}
-        {tab === 'Mese' && <Calendario mese={mese} setMese={setMese} apri={(g) => (setGiorno(g), setTab('Giorno'))} />}
-        {tab === 'Elenco' && <Elenco apri={(g) => (setGiorno(g), setTab('Giorno'))} />}
-        {tab === 'Anno' && <Anno anno={anno} setAnno={setAnno} apriMese={(m) => (setMese(m), setTab('Mese'))} />}
-        {tab === 'Analisi' && <Grafici mese={mese} />}
-        {tab === 'Impostazioni' && <Impostazioni />}
+        <Testata titolo={sezione} notifica={serveBackup(dati)} attiva={sezione === 'Impostazioni'} onImpostazioni={() => vai('Impostazioni')} />
+        {errore && <p className="err err-app" role="alert">{errore}</p>}
+        <Schermata />
       </main>
-      <nav aria-label="Sezioni">
-        {TAB.map((t) => (
-          <button key={t} aria-current={t === tab} className={t === tab ? 'attivo' : ''} onClick={() => setTab(t)}>{t}</button>
+      {sezione !== 'Impostazioni' && <button className="fab" aria-label="Nuovo movimento" onClick={() => apriFoglio()}><Icona nome="piu" dim={28} /></button>}
+      <nav className="barra" aria-label="Sezioni">
+        {VOCI.map(([s, icona]) => (
+          <button key={s} aria-current={s === sezione ? 'page' : undefined} onClick={() => tocca(s)}><Icona nome={icona} /><span>{s}</span></button>
         ))}
       </nav>
+      <FoglioMovimento aperto={!!foglio} iniziale={foglio ?? {}} onClose={chiudiFoglio} />
     </div>
+  )
+}
+
+function Testata({ titolo, notifica, attiva, onImpostazioni }: { titolo: string; notifica: boolean; attiva: boolean; onImpostazioni: () => void }) {
+  return (
+    <header className="testata">
+      <h1 tabIndex={-1}>{titolo}</h1>
+      <button className="icona" aria-label={notifica ? 'Impostazioni, backup da fare' : 'Impostazioni'} aria-current={attiva ? 'page' : undefined} onClick={onImpostazioni}>
+        <Icona nome="impostazioni" />
+        {notifica && <span className="punto" />}
+      </button>
+    </header>
   )
 }
