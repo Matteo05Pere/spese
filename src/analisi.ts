@@ -1,6 +1,6 @@
 import { filtra, giorniAZero, mediaGiornaliera, perCategoria, perGiorno, totali } from './calc'
 import { addGiorni, dataValida, fmtData, giorniNelMese, giorniTra, MESI, parseData } from './date'
-import { meseBreve } from './format'
+import { euro, meseBreve } from './format'
 import type { Movimento } from './types'
 
 export type TipoPeriodo = 'settimana' | 'mese' | 'mese-scorso' | 'ultimi-30' | 'anno' | 'tutto' | 'personalizzato'
@@ -107,14 +107,14 @@ export function statistiche(movs: Movimento[], da: string, a: string, oggi: stri
   return { da: inizio, a: fine, giorni: giorniTra(inizio, fine), media: mediaGiornaliera(nel, inizio, fine), aZero: giorniAZero(nel, inizio, fine) }
 }
 
-/** Uscite previste a fine mese al ritmo attuale. null se il mese non è in corso o con meno di 7 giorni di dati. */
+/** Uscite previste a fine mese al ritmo attuale, arrotondate all'euro. `movs` = TUTTI i movimenti. null se il mese non è in corso o con meno di 7 giorni di dati. */
 export function stimaFineMese(movs: Movimento[], mese: string, oggi: string): number | null {
   const { da, a } = meseIntero(mese)
   const s = statistiche(movs, da, a, oggi)
   if (oggi < da || oggi >= a || !s || s.giorni < 7) return null
   const speso = totali(filtra(movs, { da, a: oggi })).uscite
   const registrate = totali(filtra(movs, { da, a })).uscite // comprese quelle con data futura
-  return Math.max(registrate, Math.round((speso / s.giorni) * (s.giorni + giorniTra(oggi, a) - 1)))
+  return Math.round(Math.max(registrate, (speso / s.giorni) * (s.giorni + giorniTra(oggi, a) - 1)) / 100) * 100
 }
 
 /** Uscite accumulate giorno per giorno: un valore per ogni giorno da `da` ad `a`. */
@@ -126,6 +126,26 @@ export function serieCumulata(movs: Movimento[], da: string, a: string): number[
 
 /** Differenza col periodo prima; `perc` è null se prima era zero (o negativo: la % di un saldo non dice nulla). */
 export const variazione = (ora: number, prima: number) => ({ delta: ora - prima, perc: prima > 0 ? Math.round(((ora - prima) / prima) * 100) : null })
+
+/** Con che cosa si confronta: "novembre", o "novembre fino al 22" se il periodo è in corso (regola unica: a pari giorno). */
+export function nomeConfronto(p: Periodo, prec: Precedente, oggi: string): string {
+  const mensile = p.tipo === 'mese' || p.tipo === 'mese-scorso'
+  if (prec.a === prec.fine || !(mensile || p.tipo === 'anno')) return testoIntervallo(prec.da, prec.a, oggi)
+  return `${testoIntervallo(prec.da, prec.fine, oggi)} fino al ${+prec.a.slice(8)}${mensile ? '' : ` ${MESI[+prec.a.slice(5, 7) - 1]}`}`
+}
+
+/** "vs novembre fino al 22: +65%"; in euro quando la percentuale non dice nulla. */
+export function testoConfronto({ delta, perc }: ReturnType<typeof variazione>, nome: string): string {
+  const quanto = perc === null || Math.abs(perc) > 999 ? euro(Math.abs(delta)) : percento(Math.abs(perc))
+  return `vs ${nome}: ${!delta ? 'uguale' : perc === 0 ? 'quasi uguale' : (delta > 0 ? '+' : '−') + quanto}`
+}
+
+/** Se i dati iniziano dopo gennaio di quell'anno, un confronto con l'anno intero inganna: `primoMese` (YYYY-MM) dice da quando. `movs` = TUTTI i movimenti. */
+export function inizioAnno(movs: Movimento[], anno: number): { parziale: boolean; primoMese: string | null } {
+  const primo = primaData(movs)?.slice(0, 7) ?? null
+  const parziale = !!primo?.startsWith(`${anno}-`) && !primo.endsWith('-01')
+  return { parziale, primoMese: parziale ? primo : null }
+}
 
 /** Categorie di `movs` con la quota sul totale; `v` confronta `pari` (fino a oggi) con `prec`, null senza confronto. */
 export function categorieConDelta(movs: Movimento[], pari: Movimento[], prec: Movimento[] | null) {

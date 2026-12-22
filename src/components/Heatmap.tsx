@@ -103,12 +103,13 @@ export function Heatmap({ mese, movs, onGiorno, onMese, iniziale = '' }: Props) 
                     data-l={livello(uscite, spese)}
                     tabIndex={g === fermo ? 0 : -1}
                     aria-current={g === adesso ? 'date' : undefined}
-                    aria-label={`${+g.slice(8)} ${nomeMese}: ${parti.join(', ') || (pg[g] ? 'solo investimenti o da dare' : 'nessun movimento')}`}
                     onClick={() => onGiorno(g)}
                   >
                     <span>{+g.slice(8)}</span>
                     {uscite > 0 && <small>{euroBreve(uscite)}</small>}
                     {entrate > 0 && <small>+{euroBreve(entrate)}</small>}
+                    {/* il nome accessibile comincia da ciò che si vede: serve al controllo vocale */}
+                    <span className="sr-only">, {GIORNI[c]} {+g.slice(8)} {nomeMese}: {parti.join(', ') || (pg[g] ? 'solo investimenti o da dare' : 'nessun movimento')}</span>
                   </button>
                 </div>
               )

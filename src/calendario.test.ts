@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { celleMese, livello, mediaMensile, percento, variazione } from './components/Heatmap'
-import { giornoPiuCaro, spostaMese, stimaFineMese } from './screens/Calendario'
+import { giornoPiuCaro, spostaMese } from './screens/Calendario'
 import type { Movimento } from './types'
 
 const mv = (data: string, importo: number, o: Partial<Movimento> = {}): Movimento => ({ id: `${data}-${importo}`, data, importo, tipo: 'uscita', metodo: 'Contanti', categoria: 'Altro', nota: '', ...o })
@@ -37,22 +37,6 @@ describe('celle del mese', () => {
   it('mese prima e dopo, anche a cavallo d’anno', () => {
     expect(spostaMese('2026-01', -1)).toBe('2025-12')
     expect(spostaMese('2026-12', 1)).toBe('2027-01')
-  })
-})
-
-describe('stima di fine mese', () => {
-  it('ritmo attuale per i giorni del mese', () => {
-    expect(stimaFineMese([mv('2026-12-01', 1000), mv('2026-12-10', 1200)], '2026-12', O)).toBe(3100)
-  })
-  it('solo mese corrente, dal terzo giorno e con uscite', () => {
-    const m = [mv('2026-12-01', 1000)]
-    expect(stimaFineMese(m, '2026-12', '2026-12-02')).toBeNull()
-    expect(stimaFineMese(m, '2026-12', '2026-12-03')).toBe(10333)
-    expect(stimaFineMese(m, '2026-12', '2027-01-05')).toBeNull()
-    expect(stimaFineMese([mv('2026-12-01', 1000, { tipo: 'entrata' })], '2026-12', O)).toBeNull()
-  })
-  it('le spese con data futura non gonfiano il ritmo, ma la stima non scende sotto il registrato', () => {
-    expect(stimaFineMese([mv('2026-12-01', 2200), mv('2026-12-30', 50000)], '2026-12', O)).toBe(52200)
   })
 })
 

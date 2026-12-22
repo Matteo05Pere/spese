@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import type { Periodo } from './analisi'
+import { rinominaNelFiltro, rinominaNellaBozza } from './budget'
 import type { Filtro } from './calc'
 import { oggi } from './date'
+import { useRinomina } from './store'
 import type { Movimento } from './types'
 
 export const SEZIONI = ['Oggi', 'Calendario', 'Movimenti', 'Analisi', 'Impostazioni'] as const
@@ -34,6 +36,34 @@ interface Stato {
   chiudiFoglio(): void
 }
 
+/** Lo riempie il foglio aperto (Sheet): se ci sono modifiche non salvate `trattieni` fa comparire la domanda e risponde true. */
+export const foglioAperto = { trattieni: () => false }
+
+/** Per i fogli che non passano da apriFoglio: danno anche a loro una voce di cronologia, così Indietro chiude solo il foglio. */
+export function useFoglioConVoce<T>() {
+  const [aperto, setAperto] = useState<T | null>(null)
+  useEffect(() => {
+    if (aperto === null) return
+    const indietro = () => !history.state?.foglio && setAperto(null)
+    window.addEventListener('popstate', indietro)
+    return () => window.removeEventListener('popstate', indietro)
+  }, [aperto])
+  const apri = (x: T) => {
+    history.pushState({ ...history.state, foglio: true }, '')
+    setAperto(x)
+  }
+  const chiudi = () => (setAperto(null), togliVoceFoglio())
+  return { aperto, apri, chiudi }
+}
+
+/** Torna indietro di una voce se quella corrente è di un foglio. Chiamarla due volte non torna indietro due volte. */
+function togliVoceFoglio() {
+  if (!history.state?.foglio) return
+  foglioAperto.trattieni = () => false // si sta chiudendo: niente domanda
+  history.replaceState({ ...history.state, foglio: undefined }, '')
+  history.back()
+}
+
 const Ctx = createContext<Stato>(null as never)
 export const useStato = () => useContext(Ctx)
 
@@ -64,12 +94,18 @@ export function StatoProvider({ children }: { children: ReactNode }) {
   const [bozza, setBozza] = useState('')
   const [foglio, setFoglio] = useState<Partial<Movimento> | null>(null)
 
+  // filtro attivo e testo non inviato seguono il nome nuovo, altrimenti i movimenti sembrano spariti
+  useRinomina((r) => (setFiltro((f) => rinominaNelFiltro(f, r)), setBozza((b) => rinominaNellaBozza(b, r))))
+
   useEffect(() => {
     history.scrollRestoration = 'manual' // a ogni cambio di sezione si riparte dall'alto
+    togliVoceFoglio() // pagina ricaricata con il foglio aperto: senza questo il primo Indietro andrebbe a vuoto
     const indietro = () => {
+      if (foglioAperto.trattieni()) return history.pushState({ ...history.state, foglio: true }, '') // si resta nel foglio, che chiede conferma
       const { sezione, calendario } = daCronologia(history.state)
       setFoglio(null)
       mostra(sezione)
+      togliVoceFoglio() // Avanti verso un foglio già chiuso
       if (!calendario) return
       setVista(calendario.vista)
       setMese(calendario.mese)
@@ -84,7 +120,7 @@ export function StatoProvider({ children }: { children: ReactNode }) {
     history.replaceState({ sezione, ...(conFoglio && { foglio: true }), ...(sezione === 'Calendario' && { vista, mese, anno }) }, '')
   }, [sezione, vista, mese, anno, conFoglio])
 
-  // PWA lasciata aperta oltre mezzanotte: al ritorno in primo piano "oggi" si aggiorna
+  // PWA lasciata aperta oltre mezzanotte: "oggi" si aggiorna allo scoccare e al ritorno in primo piano (da sospesa i timer si fermano)
   const ultimoOggi = useRef(oggi())
   useEffect(() => {
     const aggiorna = () => {
@@ -97,9 +133,15 @@ export function StatoProvider({ children }: { children: ReactNode }) {
       setAnno((a) => (a === av ? ao : a))
       setPeriodo((p) => ({ ...p, mese: p.mese === mv ? mo : p.mese, anno: p.anno === av ? ao : p.anno }))
     }
+    let timer: ReturnType<typeof setTimeout>
+    const aspettaMezzanotte = () => {
+      const d = new Date()
+      timer = setTimeout(() => (aggiorna(), aspettaMezzanotte()), new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - d.getTime() + 50)
+    }
+    aspettaMezzanotte()
     document.addEventListener('visibilitychange', aggiorna)
     window.addEventListener('focus', aggiorna)
-    return () => (document.removeEventListener('visibilitychange', aggiorna), window.removeEventListener('focus', aggiorna))
+    return () => (clearTimeout(timer), document.removeEventListener('visibilitychange', aggiorna), window.removeEventListener('focus', aggiorna))
   }, [])
 
   // letto al momento della chiamata: un toast può chiamare vai() quando la sezione è già cambiata
@@ -121,7 +163,7 @@ export function StatoProvider({ children }: { children: ReactNode }) {
   const chiudiFoglio = () => {
     if (!foglio) return
     setFoglio(null)
-    if (history.state?.foglio) history.back()
+    togliVoceFoglio()
   }
 
   return (

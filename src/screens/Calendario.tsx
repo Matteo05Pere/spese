@@ -1,3 +1,4 @@
+import { stimaFineMese } from '../analisi'
 import { perCategoria, perGiorno, totali } from '../calc'
 import { stileCategoria } from '../categorie-stile'
 import { Heatmap, percento, variazione } from '../components/Heatmap'
@@ -13,17 +14,6 @@ import type { Movimento } from '../types'
 import { AnnoVista } from './AnnoVista'
 
 const VISTE = [['mese', 'Mese'], ['anno', 'Anno']] as const
-
-/** Uscite previste a fine mese al ritmo attuale. Solo per il mese in corso e dal terzo giorno. `movs` = movimenti del mese. */
-export function stimaFineMese(movs: Movimento[], mese: string, rif = oggi()): number | null {
-  const passati = +rif.slice(8)
-  if (!rif.startsWith(mese) || passati < 3) return null
-  const spesa = totali(movs.filter((m) => m.data <= rif)).uscite
-  if (!spesa) return null
-  const [y, m] = mese.split('-').map(Number)
-  // mai sotto quanto è già registrato (anche con date future)
-  return Math.max(totali(movs).uscite, Math.round((spesa / passati) * giorniNelMese(y, m)))
-}
 
 /** Giorno con più uscite; a parità il primo. null se non ce ne sono. */
 export function giornoPiuCaro(movs: Movimento[]): { data: string; uscite: number } | null {
@@ -95,7 +85,7 @@ function Riepilogo({ mese, movs, onGiorno }: { mese: string; movs: Movimento[]; 
   const prima = spostaMese(mese, -1)
   const nomePrima = MESI[+prima.slice(5) - 1] + (prima.slice(0, 4) === mese.slice(0, 4) ? '' : ` ${prima.slice(0, 4)}`)
   const diff = variazione(dati.movimenti, mese, prima)
-  const stima = stimaFineMese(movs, mese)
+  const stima = stimaFineMese(dati.movimenti, mese, oggi())
   const caro = giornoPiuCaro(movs)
   const categorie = perCategoria(movs).slice(0, 3)
   return (
@@ -107,7 +97,7 @@ function Riepilogo({ mese, movs, onGiorno }: { mese: string; movs: Movimento[]; 
           {diff !== null && (
             <p>Uscite: <b>{percento(diff)}</b> rispetto {/^a/.test(nomePrima) ? 'ad' : 'a'} {nomePrima}{oggi().startsWith(mese) && ', a pari giorno'}</p>
           )}
-          {stima !== null && <p>Stima di fine mese: <b>{euro(stima)}</b> di uscite, al ritmo attuale</p>}
+          {stima !== null && <p>Stima di fine mese: circa <b>{euro(stima)}</b> di uscite, al ritmo attuale</p>}
           <p>Giorno più caro: <button className="link" onClick={() => onGiorno(caro.data)}>{+caro.data.slice(8)} {MESI[m - 1]}</button> <b>{euro(caro.uscite)}</b></p>
         </section>
       )}
@@ -121,7 +111,7 @@ function Riepilogo({ mese, movs, onGiorno }: { mese: string; movs: Movimento[]; 
                   <span><span aria-hidden="true">{stileCategoria(c.categoria).emoji}</span> {c.categoria}</span>
                   <span className="cal-uscite">{euro(c.totale)} · {Math.round((c.totale / t.uscite) * 100)}%</span>
                 </span>
-                <span className="cal-barra"><i style={{ width: `${(c.totale / t.uscite) * 100}%` }} /></span>
+                <span className="cal-barra"><i style={{ width: `${(c.totale / categorie[0].totale) * 100}%` }} /></span>
               </li>
             ))}
           </ul>

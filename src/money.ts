@@ -8,8 +8,11 @@ export const aCentesimi = (s: string): number | null => {
   return c > 0 && Number.isSafeInteger(c) ? c : null
 }
 
-/** Importo scritto a mano: come aCentesimi, ma il punto seguito da 3 cifre separa le migliaia ("1.234,56", "1.000"). Non usarla per il CSV, dove il punto è sempre decimale. */
+const MASSIMO = 1_000_000_000 // 10 milioni di euro: oltre è un errore di battitura, e le somme restano esatte
+
+/** Importo scritto a mano, fino a 10 milioni: come aCentesimi, ma il punto seguito da 3 cifre separa le migliaia ("1.234,56", "1.000"). Non usarla per il CSV, dove il punto è sempre decimale. */
 export const aCentesimiModulo = (s: string): number | null => {
   const t = s.trim()
-  return aCentesimi(/^[1-9]\d{0,2}(\.\d{3})+(,\d{1,2})?$/.test(t) ? t.replace(/\./g, '') : t)
+  const c = aCentesimi(/^[1-9]\d{0,2}(\.\d{3})+(,\d{1,2})?$/.test(t) ? t.replace(/\./g, '') : t)
+  return c && c <= MASSIMO ? c : null
 }

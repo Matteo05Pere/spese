@@ -5,6 +5,7 @@ export interface Avviso {
   testo: string
   azione?: { etichetta: string; onClick: () => void }
   durata?: number // ms, 6000 se manca
+  fuoco?: boolean // porta il focus sull'azione: finché resta lì l'avviso non scade
 }
 
 const Ctx = createContext<(a: Avviso) => void>(null as never)
@@ -32,8 +33,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   )
 }
 
-function Toast({ avviso: { testo, azione, durata = 6000 }, togli }: { avviso: Avviso; togli: () => void }) {
-  const [fermo, setFermo] = useState(false) // il tempo si ferma con il puntatore o il focus sopra
+function Toast({ avviso: { testo, azione, durata = 6000, fuoco }, togli }: { avviso: Avviso; togli: () => void }) {
+  // il tempo si ferma con il puntatore sopra o il focus dentro
+  const [sopra, setSopra] = useState(false)
+  const [dentro, setDentro] = useState(false)
+  const fermo = sopra || dentro
+  const pulsante = useRef<HTMLButtonElement>(null)
+  useEffect(() => { if (fuoco) pulsante.current?.focus({ preventScroll: true }) }, [fuoco])
   const fine = useRef(togli)
   fine.current = togli
   useEffect(() => {
@@ -44,13 +50,14 @@ function Toast({ avviso: { testo, azione, durata = 6000 }, togli }: { avviso: Av
   return (
     <div
       className="toast"
-      onPointerEnter={(e) => e.pointerType === 'mouse' && setFermo(true)}
-      onPointerLeave={() => setFermo(false)}
-      onFocus={() => setFermo(true)}
-      onBlur={() => setFermo(false)}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && setSopra(true)}
+      onPointerLeave={() => setSopra(false)}
+      onFocus={() => setDentro(true)}
+      onBlur={() => setDentro(false)}
+      onKeyDown={(e) => e.key === 'Escape' && (fuocoTitolo(), togli())}
     >
       <span>{testo}</span>
-      {azione && <button type="button" onClick={() => (fuocoTitolo(), togli(), azione.onClick())}>{azione.etichetta}</button>}
+      {azione && <button ref={pulsante} type="button" onClick={() => (fuocoTitolo(), togli(), azione.onClick())}>{azione.etichetta}</button>}
     </div>
   )
 }

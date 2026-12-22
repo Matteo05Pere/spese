@@ -31,26 +31,16 @@ export function MovForm({ v, modifica, proposta, errore, onCambia, onInvio }: Pr
   return (
     <form id={ID_FORM} className="oggi-form" onSubmit={onInvio} noValidate>
       <label className="oggi-importo">Importo (€)
-        <input id="mov-importo" data-autofocus inputMode="decimal" enterKeyHint="done" autoComplete="off" placeholder="0,00" value={v.importo}
+        <input id="mov-importo" {...(!modifica && { 'data-autofocus': true })} inputMode="decimal" enterKeyHint="done" autoComplete="off" placeholder="0,00" value={v.importo}
           onFocus={(e) => e.target.select()} onChange={(e) => onCambia({ importo: e.target.value })} {...invalido('importo')} />
       </label>
       {errore && <p id="mov-err" className="err" role="alert">{errore.testo}</p>}
-      {pronte.length > 0 && (
-        <div className="oggi-frequenti" role="group" aria-label="Spese frequenti: riempiono il foglio">
-          {pronte.map((p) => (
-            <button key={`${p.nota}|${p.metodo}`} type="button" className="chip" onClick={() => onCambia({ ...p, importo: importoTesto(p.importo) })}>
-              {p.nota} {euro(p.importo)}
-            </button>
-          ))}
-        </div>
-      )}
       <Segmenti<Tipo | 'altro'> etichetta="Tipo" valori={[['uscita', 'Uscita'], ['entrata', 'Entrata'], ['altro', 'Altro tipo']]} valore={altro ? 'altro' : v.tipo}
         onCambia={(t) => onCambia({ tipo: t === 'altro' ? 'da_dare' : t })} />
       {altro && <Scelta etichetta="Altro tipo" valori={['da_dare', 'investimento']} testo={(t) => TIPO_LABEL[t]} valore={v.tipo} onCambia={(tipo) => onCambia({ tipo })} />}
       {modifica && v.tipo === 'da_dare' && (
         <label className="oggi-saldato"><input type="checkbox" checked={v.chiuso} onChange={(e) => onCambia({ chiuso: e.target.checked })} />Saldato</label>
       )}
-      <label>Nota<input value={v.nota} enterKeyHint="done" autoComplete="off" onChange={(e) => onCambia({ nota: e.target.value })} placeholder="es. caffè" /></label>
       <fieldset>
         <legend>Categoria <span aria-live="polite">{proposta && `· ${v.categoria}, proposta dalla nota`}</span></legend>
         <div className="oggi-categorie">
@@ -64,6 +54,16 @@ export function MovForm({ v, modifica, proposta, errore, onCambia, onInvio }: Pr
           ))}
         </div>
       </fieldset>
+      {pronte.length > 0 && (
+        <div className="oggi-frequenti" role="group" aria-label="Spese frequenti: riempiono il foglio">
+          {pronte.map((p) => (
+            <button key={`${p.nota}|${p.metodo}`} type="button" className="chip" onClick={() => onCambia({ ...p, importo: importoTesto(p.importo) })}>
+              {p.nota} {euro(p.importo)}
+            </button>
+          ))}
+        </div>
+      )}
+      <label>Nota<input value={v.nota} enterKeyHint="done" autoComplete="off" onChange={(e) => onCambia({ nota: e.target.value })} placeholder="es. caffè" /></label>
       <Scelta etichetta="Metodo" valori={[...new Set([...metodi, v.metodo])]} testo={(m) => m} valore={v.metodo} onCambia={(metodo) => onCambia({ metodo })} />
       <Scelta etichetta="Data" valori={[o, addGiorni(o, -1)]} testo={(d) => (d === o ? 'Oggi' : 'Ieri')} valore={v.data} onCambia={(data) => onCambia({ data })}>
         <input id="mov-data" type="date" aria-label="Altra data" value={v.data} onChange={(e) => onCambia({ data: e.target.value })} {...invalido('data')} />

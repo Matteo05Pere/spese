@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { categorieConDelta, intervallo, percento, periodoPrecedente, primaData, serieCumulata, spostaPeriodo, statistiche, stimaFineMese, testoIntervallo, uscitePerMese, variazione, type Periodo, type TipoPeriodo } from '../analisi'
+import { categorieConDelta, intervallo, nomeConfronto, percento, periodoPrecedente, primaData, serieCumulata, spostaPeriodo, statistiche, stimaFineMese, testoConfronto, testoIntervallo, uscitePerMese, variazione, type Periodo, type TipoPeriodo } from '../analisi'
 import { statoBudget, type VoceBudget } from '../budget'
 import { filtra, topSpese, totali } from '../calc'
 import { stileCategoria } from '../categorie-stile'
@@ -12,13 +12,13 @@ import { useStato } from '../stato'
 import { useStore } from '../store'
 
 const CHIP: [TipoPeriodo, string][] = [
-  ['settimana', 'Questa settimana'],
-  ['mese', 'Questo mese'],
+  ['settimana', 'Settimana'],
+  ['mese', 'Mese'],
   ['mese-scorso', 'Mese scorso'],
-  ['ultimi-30', 'Ultimi 30 giorni'],
+  ['ultimi-30', '30 giorni'],
   ['anno', 'Anno'],
   ['tutto', 'Tutto'],
-  ['personalizzato', 'Personalizzato'],
+  ['personalizzato', 'Date…'],
 ]
 const PRIME = 6
 const maiuscola = (s: string) => s[0].toUpperCase() + s.slice(1)
@@ -31,7 +31,7 @@ function testoVariazione({ delta, perc }: Variazione) {
   return `${delta > 0 ? '▲' : '▼'} ${quanto} in ${delta > 0 ? 'più' : 'meno'}`
 }
 
-function Numero({ nome, valore, cls, v }: { nome: string; valore: number; cls?: string; v: Variazione | null }) {
+function Numero({ nome, valore, cls, v }: { nome: string; valore: number; cls?: string; v: Variazione | null | false }) {
   return <div><span>{nome}</span><b className={cls}>{euro(valore)}</b>{v && <small>{testoVariazione(v)}</small>}</div>
 }
 
@@ -119,9 +119,9 @@ export function Analisi() {
       )}
       {!invertite && (
         <div className="frecce ana-frecce">
-          {indietro && <button className="icona" aria-label="Periodo precedente" disabled={!puoIndietro} onClick={() => setPeriodo(indietro)}><Icona nome="sinistra" /></button>}
+          {indietro && <button className="icona" aria-label="Periodo precedente" aria-disabled={!puoIndietro} onClick={() => puoIndietro && setPeriodo(indietro)}><Icona nome="sinistra" /></button>}
           <h2 aria-live="polite">{nomePeriodo}</h2>
-          {avanti && <button className="icona" aria-label="Periodo successivo" disabled={!puoAvanti} onClick={() => setPeriodo(avanti)}><Icona nome="destra" /></button>}
+          {avanti && <button className="icona" aria-label="Periodo successivo" aria-disabled={!puoAvanti} onClick={() => puoAvanti && setPeriodo(avanti)}><Icona nome="destra" /></button>}
         </div>
       )}
 
@@ -131,12 +131,12 @@ export function Analisi() {
         <section className="card" aria-label="Riepilogo">
           <div className="ana-numeri">
             <Numero nome="Uscite" valore={t.uscite} cls="out" v={tx && variazione(tp.uscite, tx.uscite)} />
-            <Numero nome="Entrate" valore={t.entrate} cls="in" v={tx && variazione(tp.entrate, tx.entrate)} />
+            <Numero nome="Entrate" valore={t.entrate} cls="in" v={tx && tp.entrate + tx.entrate > 0 && variazione(tp.entrate, tx.entrate)} />
             <Numero nome="Saldo" valore={t.saldo} v={tx && { ...variazione(tp.saldo, tx.saldo), perc: null }} />
           </div>
           {prec && (
             <p className="sub">
-              {conPrec ? `Confronto${futuri ? ' fino a oggi' : ''} con ${testoIntervallo(prec.da, prec.a, g)}` : `Nessun dato per ${testoIntervallo(prec.da, prec.a, g)}: confronto non disponibile`}
+              {conPrec ? `Uscite ${testoConfronto(variazione(tp.uscite, tx!.uscite), nomeConfronto(periodo, prec, g))}` : `Nessun dato per ${testoIntervallo(prec.da, prec.a, g)}: confronto non disponibile`}
               {conPrec && primo > prec.da && `, ma i dati iniziano il ${testoIntervallo(primo, primo, g)}`}
             </p>
           )}
@@ -206,9 +206,15 @@ export function Analisi() {
 /** Periodo senza movimenti: un solo messaggio e, se altrove ci sono dati, il modo di arrivarci. */
 function Vuoto({ nome }: { nome: string }) {
   const { dati } = useStore()
-  const { periodo, setPeriodo } = useStato()
+  const { periodo, setPeriodo, apriFoglio } = useStato()
   const ultimo = dati.movimenti.reduce((r, m) => (m.data > r ? m.data : r), '')
-  if (!ultimo) return <p className="vuoto">Ancora nessun movimento. Aggiungi il primo con il pulsante +.</p>
+  if (!ultimo)
+    return (
+      <div className="card vuoto">
+        <p>Ancora nessun movimento.</p>
+        <button onClick={() => apriFoglio()}>Aggiungi il primo</button>
+      </div>
+    )
   return (
     <div className="card vuoto">
       <p>Nessun movimento: {nome}.</p>
@@ -238,6 +244,8 @@ function Andamento({ periodo, da, a, oggi: g }: { periodo: Periodo; da: string; 
   const fine = da <= g && g < a ? g : a
   const eMese = periodo.tipo === 'mese' || periodo.tipo === 'mese-scorso'
   const lungo = prec ? Math.max(n, giorniTra(prec.da, prec.fine)) : n
+  const cumPrima = prec && prec.fine >= primo ? serieCumulata(movimenti, prec.da, prec.fine) : null
+  const nomePrima = prec && maiuscola(testoIntervallo(prec.da, prec.fine, g))
   const giorni = Array.from({ length: lungo }, (_, i) => (eMese ? String(i + 1) : testoIntervallo(addGiorni(da, i), addGiorni(da, i), g)))
   return (
     <section className="card">
@@ -245,7 +253,7 @@ function Andamento({ periodo, da, a, oggi: g }: { periodo: Periodo; da: string; 
       <LineaCumulata
         giorni={giorni}
         ora={{ nome: maiuscola(testoIntervallo(da, fine, g)), valori: serieCumulata(movimenti, da, fine) }}
-        prima={prec && prec.fine >= primo ? { nome: maiuscola(testoIntervallo(prec.da, prec.fine, g)), valori: serieCumulata(movimenti, prec.da, prec.fine) } : null}
+        prima={cumPrima && (fine < a ? { nome: `${nomePrima}, a pari giorno`, valori: cumPrima, totale: cumPrima[Math.min(giorniTra(da, fine), cumPrima.length) - 1] } : { nome: nomePrima!, valori: cumPrima })}
       />
     </section>
   )

@@ -7,7 +7,8 @@ import { Rapido } from '../components/Rapido'
 import { RiquadroTotali } from '../components/RiquadroTotali'
 import { addGiorni, oggi } from '../date'
 import { euro, intestazioneGiorno } from '../format'
-import { daDareAperti, speseCorrenti } from '../oggi'
+import { daDareAperti, nomiPeriodi, speseCorrenti } from '../oggi'
+import { fuocoTitolo } from '../fuoco'
 import { ordina } from '../ordina'
 import { useStato } from '../stato'
 import { useStore } from '../store'
@@ -18,7 +19,9 @@ export function Oggi() {
   const o = oggi()
   const selettore = useRef<HTMLInputElement>(null)
   const movs = useMemo(() => ordina(movimenti.filter((m) => m.data === giorno)), [movimenti, giorno])
-  const spese = useMemo(() => speseCorrenti(movimenti, o), [movimenti, o])
+  const spese = useMemo(() => speseCorrenti(movimenti, giorno), [movimenti, giorno])
+  const nomi = nomiPeriodi(giorno, o)
+  const t = totali(movs)
   const daDare = useMemo(() => daDareAperti(movimenti), [movimenti])
   return (
     <>
@@ -30,7 +33,7 @@ export function Oggi() {
           </button>
           <input ref={selettore} type="date" tabIndex={-1} aria-hidden="true" value={giorno} onChange={(e) => e.target.value && setGiorno(e.target.value)} />
         </h2>
-        {giorno !== o && <button className="sec" onClick={() => setGiorno(o)}>Oggi</button>}
+        {giorno !== o && <button className="sec" onClick={() => (setGiorno(o), fuocoTitolo())}>Oggi</button>}
         <button className="icona" aria-label="Giorno successivo" onClick={() => setGiorno(addGiorni(giorno, 1))}><Icona nome="destra" /></button>
       </div>
       <div className="oggi-colonne">
@@ -47,8 +50,9 @@ export function Oggi() {
         </div>
         <div>
           <div className="card oggi-riepilogo">
-            <RiquadroTotali t={totali(movs)} />
-            <p className="sub"><span>Uscite: settimana <b>{euro(spese.settimana)}</b></span><span>mese <b>{euro(spese.mese)}</b></span></p>
+            <p className="oggi-speso">{nomi.giorno} <b>{euro(t.uscite)}</b></p>
+            {movs.length > 0 && <RiquadroTotali t={t} />}
+            <div className="oggi-periodi"><span>{nomi.settimana} <b>{euro(spese.settimana)}</b></span><span>{nomi.mese} <b>{euro(spese.mese)}</b></span></div>
           </div>
           <NotaGiorno key={giorno} giorno={giorno} />
         </div>

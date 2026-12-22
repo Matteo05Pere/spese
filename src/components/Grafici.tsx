@@ -31,7 +31,7 @@ export function BarraVoce({ titolo, valore, sotto, quota, cls = '', onClick }: {
   return onClick ? <button className="ana-voce" onClick={onClick}>{dentro}</button> : <div className="ana-voce">{dentro}</div>
 }
 
-export interface Serie { nome: string; valori: number[] } // un valore cumulato per ogni giorno
+export interface Serie { nome: string; valori: number[]; totale?: number } // un valore cumulato per ogni giorno
 
 /** Due linee cumulate a gradini: piena = periodo scelto, tratteggiata = periodo prima. `giorni` = etichette dell'asse. */
 export function LineaCumulata({ ora, prima, giorni }: { ora: Serie; prima: Serie | null; giorni: string[] }) {
@@ -45,7 +45,7 @@ export function LineaCumulata({ ora, prima, giorni }: { ora: Serie; prima: Serie
     <figure className="ana-linea">
       <figcaption className="ana-legenda">
         {[{ ...ora, cls: 'ana-ora' }, ...(prima ? [{ ...prima, cls: 'ana-prima' }] : [])].map((s) => (
-          <span key={s.cls}><svg width="28" height="8" aria-hidden="true"><path className={s.cls} d="M0 4H28" /></svg>{s.nome}: <b>{euro(s.valori.at(-1) ?? 0)}</b></span>
+          <span key={s.cls}><svg width="28" height="8" aria-hidden="true"><path className={s.cls} d="M0 4H28" /></svg>{s.nome}: <b>{euro(s.totale ?? s.valori.at(-1) ?? 0)}</b></span>
         ))}
       </figcaption>
       <svg className="ana-tela" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">

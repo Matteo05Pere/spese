@@ -1,3 +1,4 @@
+import { inizioAnno } from '../analisi'
 import { perMese, totali } from '../calc'
 import { mediaMensile, percento, variazione } from '../components/Heatmap'
 import { Icona } from '../components/Icone'
@@ -20,6 +21,7 @@ export function AnnoVista() {
   const max = Math.max(1, ...righe.map((r) => r.t?.uscite ?? 0))
   const { media, mesi } = mediaMensile(movs)
   const diff = movs.length ? variazione(dati.movimenti, String(anno), String(anno - 1)) : null
+  const base = inizioAnno(dati.movimenti, anno - 1)
   const adesso = oggi()
   const apri = (k: string) => (setMese(k), vai('Calendario', 'mese'))
   return (
@@ -36,12 +38,12 @@ export function AnnoVista() {
             <section className="card cal-breve">
               <h3>In breve</h3>
               <p>Media: <b>{euro(media)}</b> di uscite al mese, su {mesi === 1 ? 'un mese' : `${mesi} mesi`} con movimenti</p>
-              {diff !== null && <p>Uscite: <b>{percento(diff)}</b> rispetto al {anno - 1}{adesso.startsWith(String(anno)) && ', a pari giorno'}</p>}
+              {diff !== null && <p>Uscite: <b>{percento(diff)}</b> rispetto al {anno - 1}{adesso.startsWith(String(anno)) && ', a pari giorno'}{base.parziale && base.primoMese && ` (${anno - 1} incompleto: dati da ${MESI[+base.primoMese.slice(5) - 1]})`}</p>}
             </section>
           )}
         </div>
-        <ul className="cal-mesi">
-          {righe.map(({ k, nome, t, diff }) => {
+        {!movs.length ? <p className="vuoto">Nessun movimento nel {anno}.</p> : <ul className="cal-mesi">
+          {righe.filter((r) => r.t).reverse().map(({ k, nome, t, diff }) => {
             const inCorso = adesso.startsWith(k)
             return (
               <li key={k}>
@@ -65,7 +67,7 @@ export function AnnoVista() {
               </li>
             )
           })}
-        </ul>
+        </ul>}
       </div>
     </>
   )

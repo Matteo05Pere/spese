@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { version } from '../../package.json'
 import { fromCsv, fromJson, stessoNome, toCsv, toJson, unisciCsv } from '../backup'
-import { conBudget, rinominaVoce, senzaCategoria } from '../budget'
+import { scriviBozza, giorniConBozza } from '../bozze'
+import { aggiungiVoce, conBudget, eliminaVoce, nomiDi, rinominaVoce, type Voce as Chiave } from '../budget'
 import { IconaCategoria } from '../components/IconaCategoria'
 import { Icona } from '../components/Icone'
 import { Segmenti } from '../components/Segmenti'
@@ -12,19 +13,18 @@ import { euro } from '../format'
 import { aCentesimiModulo } from '../money'
 import { serveBackup, ultimoBackup } from '../promemoria'
 import { scarica } from '../scarica'
-import { useStore } from '../store'
+import { useFoglioConVoce } from '../stato'
+import { useRinomina, useStore } from '../store'
 import { leggiTema, scegliTema, TEMI } from '../tema'
-import type { Dati, Impostazioni as Imp, Movimento } from '../types'
+import type { Dati, Movimento } from '../types'
 
-type Chiave = 'metodo' | 'categoria'
 const quanti = (n: number, uno: string, tanti: string) => `${n} ${n === 1 ? uno : tanti}`
-const nomiDi = (i: Imp, k: Chiave) => (k === 'metodo' ? i.metodi : i.categorie.map((c) => c.nome))
 
 export function Impostazioni() {
   const { impostazioni } = useStore().dati
   const [tema, setTema] = useState(leggiTema)
   const b = impostazioni.budget
-  const conLimite = Object.keys(b?.perCategoria ?? {}).length
+  const conLimite = Object.keys(b?.perCategoria ?? {}).filter((c) => nomiDi(impostazioni, 'categoria').includes(c)).length
   const statoBudget = [b?.totale && `${euro(b.totale)} al mese`, conLimite && quanti(conLimite, 'categoria', 'categorie')].filter(Boolean).join(' · ')
   return (
     <div className="colonne">
@@ -53,7 +53,7 @@ function Sezione({ titolo, stato, children }: { titolo: string; stato?: string; 
 }
 
 function Backup() {
-  const { dati, trasforma, backupFatto } = useStore()
+  const { dati, trasforma, leggiFresco, backupFatto } = useStore()
   const { mostra } = useToast()
   const json = useRef<HTMLInputElement>(null)
   const csv = useRef<HTMLInputElement>(null)
@@ -61,24 +61,33 @@ function Backup() {
   const giorni = ultimo ? Math.max(0, giorniTra(ultimo, oggi()) - 1) : null
   const serve = serveBackup(dati)
 
-  const esporta = () => {
-    scarica(`spese-${oggi()}.json`, toJson(dati), 'application/json')
-    backupFatto()
-    mostra({ testo: 'Backup creato: controlla i download' }) // il browser non dice se il file è arrivato davvero
+  // si esporta sempre ciò che c'è nel DB, non la copia a schermo: un'altra scheda può aver scritto
+  const esporta = async (tipo: 'json' | 'csv') => {
+    try {
+      const d = await leggiFresco()
+      if (!d) throw new Error('dati non leggibili')
+      if (tipo === 'json') scarica(`spese-${oggi()}.json`, toJson(d), 'application/json'), backupFatto()
+      else scarica(`spese-${oggi()}.csv`, toCsv(d.movimenti), 'text/csv')
+      mostra({ testo: `${tipo === 'json' ? 'Backup' : 'CSV'} creato: controlla i download` }) // il browser non dice se il file è arrivato davvero
+    } catch (e) {
+      mostra({ testo: `Esportazione non riuscita: ${(e as Error).message}`, durata: 10000 })
+    }
   }
   const ripristina = async (testo: string) => {
     const d: Dati = fromJson(testo)
     if (!confirm(`Questo SOSTITUISCE tutti i dati attuali con quelli del file (${quanti(d.movimenti.length, 'movimento', 'movimenti')}). Continuare?`)) return
     const ok = await trasforma(() => d)
+    if (ok) giorniConBozza().forEach((g) => scriviBozza(g, null)) // una nota rimasta in sospeso non deve sovrascrivere quelle ripristinate
     mostra({ testo: ok ? 'Backup ripristinato' : "Ripristino non riuscito: i dati attuali sono rimasti com'erano" })
   }
   const aggiungiCsv = async (testo: string) => {
     const nuovi = fromCsv(testo)
     if (!nuovi.length) throw new Error('il CSV non contiene movimenti')
     const chiave = (m: Movimento) => [m.data, m.importo, m.tipo, m.metodo, m.categoria, m.nota].join('|')
-    const esistenti = new Set(dati.movimenti.map(chiave))
+    const d = (await leggiFresco()) ?? dati
+    const esistenti = new Set(d.movimenti.map(chiave))
     // confronto dopo aver ricondotto i nomi a quelli esistenti: "carta" nel file è la "Carta" già salvata
-    const doppi = unisciCsv(dati, nuovi).movimenti.slice(dati.movimenti.length).filter((m) => esistenti.has(chiave(m))).length
+    const doppi = unisciCsv(d, nuovi).movimenti.slice(d.movimenti.length).filter((m) => esistenti.has(chiave(m))).length
     if (doppi && !confirm(`${doppi} righe su ${nuovi.length} sono identiche a movimenti già presenti (forse hai già importato questo file). Importare comunque tutto?`)) return
     const ok = await trasforma((d) => unisciCsv(d, nuovi))
     mostra({ testo: ok ? `Aggiunti ${quanti(nuovi.length, 'movimento', 'movimenti')} dal CSV` : 'Import non riuscito: non è stato salvato nulla' })
@@ -104,13 +113,13 @@ function Backup() {
         {serve && <> È il momento di farne uno: se perdi il telefono o svuoti il browser, i dati si perdono.</>}
       </p>
       <div className="imp-azioni">
-        <button type="button" onClick={esporta}>Fai il backup completo</button>
+        <button type="button" onClick={() => esporta('json')}>Fai il backup completo</button>
         <button type="button" className="sec" onClick={() => json.current!.click()}>Ripristina un backup</button>
       </div>
       <p className="imp-testo">Il backup (file JSON) contiene tutto. Ripristinarlo sostituisce i dati attuali.</p>
       <h3>Excel e fogli di calcolo</h3>
       <div className="imp-azioni">
-        <button type="button" className="sec" onClick={() => (scarica(`spese-${oggi()}.csv`, toCsv(dati.movimenti), 'text/csv'), mostra({ testo: 'CSV creato: controlla i download' }))}>Esporta CSV</button>
+        <button type="button" className="sec" onClick={() => esporta('csv')}>Esporta CSV</button>
         <button type="button" className="sec" onClick={() => csv.current!.click()}>Aggiungi da CSV</button>
       </div>
       <p className="imp-testo">Il CSV contiene solo i movimenti, senza diario, budget e "saldato": non sostituisce il backup.</p>
@@ -129,6 +138,8 @@ function FormBudget() {
   const [modifiche, setModifiche] = useState<ReadonlyMap<string, string>>(new Map())
   const [errori, setErrori] = useState<string[]>([])
   const form = useRef<HTMLFormElement>(null)
+  // un importo scritto e non ancora salvato segue la categoria rinominata
+  useRinomina(({ k, da, a }) => k === 'categoria' && setModifiche((m) => new Map([...m].map(([c, v]) => [c === da ? a : c, v]))))
   const { totale, perCategoria } = impostazioni.budget ?? {}
   const salvati = new Map(Object.entries(perCategoria ?? {}))
   if (totale) salvati.set(TOTALE, totale)
@@ -137,6 +148,7 @@ function FormBudget() {
 
   const salva = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!modifiche.size) return
     const toccati = chiavi.filter((k) => modifiche.has(k)).map((k) => ({ k, vuoto: !testo(k).trim(), limite: aCentesimiModulo(testo(k)) }))
     const sbagliati = toccati.filter((c) => !c.vuoto && !c.limite).map((c) => c.k)
     setErrori(sbagliati)
@@ -157,16 +169,18 @@ function FormBudget() {
         {chiavi.slice(1).map((k) => <li key={k}><label><IconaCategoria nome={k} /><span>{k}</span>{campo(k)}</label></li>)}
       </ul>
       {errori.length > 0 && <p id="err-budget" className="err" role="alert">Importo non valido (es. 250 oppure 1.234,56)</p>}
-      <button type="submit" disabled={!modifiche.size}>Salva budget</button>
+      <button type="submit" aria-disabled={!modifiche.size}>Salva budget</button>
     </form>
   )
 }
 
 function Elenco({ k }: { k: Chiave }) {
-  const { dati, modImp } = useStore()
+  const { dati, trasforma } = useStore()
   const { mostra } = useToast()
   const [nuovo, setNuovo] = useState('')
-  const [aperta, setAperta] = useState<string | null>(null)
+  const [doppio, setDoppio] = useState('') // errore sotto il campo: nome già usato
+  const { aperto: aperta, apri, chiudi } = useFoglioConVoce<string>()
+  const invio = useRef(false)
   const nomi = nomiDi(dati.impostazioni, k)
   const usi = (nome: string) => dati.movimenti.filter((m) => m[k] === nome).length
 
@@ -174,9 +188,17 @@ function Elenco({ k }: { k: Chiave }) {
     e.preventDefault()
     const nome = nuovo.trim()
     if (!nome) return
-    if (nomi.some((x) => stessoNome(x, nome))) return mostra({ testo: `"${nome}" esiste già` })
-    const ok = await modImp((i) => (k === 'metodo' ? { ...i, metodi: [...i.metodi, nome] } : { ...i, categorie: [...i.categorie, { nome, parole: [] }] }))
+    if (invio.current) return
+    invio.current = true
+    let fatto = false // il controllo sta nella transazione: vale anche per un'altra scheda
+    const ok = await trasforma((d) => {
+      const n = aggiungiVoce(d, k, nome)
+      fatto = n !== d
+      return n
+    })
+    invio.current = false
     if (!ok) return
+    if (!fatto) return setDoppio(`"${nome}" esiste già`)
     setNuovo('')
     mostra({ testo: `"${nome}" ${k === 'metodo' ? 'aggiunto' : 'aggiunta'}` })
   }
@@ -187,7 +209,7 @@ function Elenco({ k }: { k: Chiave }) {
       <ul className="imp-elenco">
         {nomi.map((nome, i) => (
           <li key={nome}>
-            <button type="button" onClick={() => setAperta(nome)}>
+            <button type="button" onClick={() => apri(nome)}>
               {k === 'categoria' && <IconaCategoria nome={nome} />}
               <span>{nome}<small>{[k === 'categoria' && quanti(dati.impostazioni.categorie[i].parole.length, 'parola chiave', 'parole chiave'), quanti(usi(nome), 'movimento', 'movimenti')].filter(Boolean).join(' · ')}</small></span>
               <Icona nome="destra" dim={20} />
@@ -196,15 +218,16 @@ function Elenco({ k }: { k: Chiave }) {
         ))}
       </ul>
       <form className="row" onSubmit={aggiungi}>
-        <input value={nuovo} onChange={(e) => setNuovo(e.target.value)} placeholder={etichetta} aria-label={etichetta} autoComplete="off" /><button type="submit">Aggiungi</button>
+        <input value={nuovo} onChange={(e) => (setNuovo(e.target.value), setDoppio(''))} aria-invalid={!!doppio || undefined} aria-describedby={doppio ? `err-nuovo-${k}` : undefined} placeholder={etichetta} aria-label={etichetta} autoComplete="off" /><button type="submit">Aggiungi</button>
       </form>
-      {aperta !== null && <FoglioVoce k={k} nome={aperta} usi={usi(aperta)} onClose={() => setAperta(null)} />}
+      {doppio && <p id={`err-nuovo-${k}`} className="err" role="alert">{doppio}</p>}
+      {aperta !== null && <FoglioVoce k={k} nome={aperta} usi={usi(aperta)} onClose={chiudi} />}
     </>
   )
 }
 
 function FoglioVoce({ k, nome, usi, onClose }: { k: Chiave; nome: string; usi: number; onClose: () => void }) {
-  const { dati: { impostazioni }, trasforma, modImp } = useStore()
+  const { dati: { impostazioni }, trasforma } = useStore()
   const { mostra } = useToast()
   const vecchie = impostazioni.categorie.find((c) => c.nome === nome)?.parole ?? []
   const [testoNome, setNome] = useState(nome)
@@ -219,12 +242,19 @@ function FoglioVoce({ k, nome, usi, onClose }: { k: Chiave; nome: string; usi: n
   const doppie = k === 'categoria' ? nuove.filter((p) => impostazioni.categorie.some((c) => c.nome !== nome && [c.nome, ...c.parole].some((q) => stessoNome(p, q)))) : []
 
   // una sola scrittura alla volta; il foglio si chiude solo se è riuscita
-  const scrivi = async (op: () => Promise<boolean>, fatto: string) => {
+  // `fn` ricontrolla sui dati riletti e restituisce `d` stesso se la modifica non è più possibile
+  const scrivi = async (fn: (d: Dati) => Dati, fatto: string, rinomina?: { k: Chiave; da: string; a: string }) => {
     if (invio.current) return
     invio.current = true
-    const ok = await op()
+    let cambiato = false
+    const ok = await trasforma((d) => {
+      const n = fn(d)
+      cambiato = n !== d
+      return n
+    }, rinomina)
     invio.current = false
     if (!ok) return setErr('Salvataggio non riuscito, riprova')
+    if (!cambiato) return setErr('Non è più possibile: i dati sono cambiati in un’altra scheda. Chiudi e riprova.')
     onClose()
     mostra({ testo: fatto })
   }
@@ -233,18 +263,20 @@ function FoglioVoce({ k, nome, usi, onClose }: { k: Chiave; nome: string; usi: n
     const n = testoNome.trim()
     if (!n) return setErr('Il nome non può essere vuoto')
     if (nomi.some((x) => x !== nome && stessoNome(x, n))) return setErr(`"${n}" esiste già`)
-    const conParole = (i: Imp): Imp => (k === 'metodo' ? i : { ...i, categorie: i.categorie.map((c) => (c.nome === nome ? { ...c, parole: nuove } : c)) })
     if (n === nome && nuove.join() === vecchie.join()) return onClose()
-    // entrambe rileggono il DB: non si perde ciò che è stato scritto da un'altra scheda
     scrivi(
-      () => (n === nome ? modImp(conParole) : trasforma((d) => rinominaVoce({ ...d, impostazioni: conParole(d.impostazioni) }, k, nome, n))),
+      (d) => {
+        const r = rinominaVoce(d, k, nome, n)
+        return r === d || k === 'metodo' ? r : { ...r, impostazioni: { ...r.impostazioni, categorie: r.impostazioni.categorie.map((c) => (c.nome === n ? { ...c, parole: nuove } : c)) } }
+      },
       n === nome ? 'Parole chiave salvate' : `${k === 'metodo' ? 'Rinominato' : 'Rinominata'} in "${n}"${usi ? `, anche in ${quanti(usi, 'movimento', 'movimenti')}` : ''}`,
+      n === nome ? undefined : { k, da: nome, a: n },
     )
   }
   const elimina = () => {
     const perde = [vecchie.length && 'le sue parole chiave', conLimite && 'il suo budget'].filter(Boolean).join(' e ')
     if (k === 'categoria' && perde && !confirm(`Eliminare la categoria "${nome}" con ${perde}?`)) return
-    scrivi(() => modImp((i) => (k === 'metodo' ? { ...i, metodi: i.metodi.filter((x) => x !== nome) } : senzaCategoria(i, nome))), `"${nome}" ${k === 'metodo' ? 'eliminato' : 'eliminata'}`)
+    scrivi((d) => eliminaVoce(d, k, nome), `"${nome}" ${k === 'metodo' ? 'eliminato' : 'eliminata'}`)
   }
   const blocco = fissa
     ? '"Altro" raccoglie i movimenti senza categoria: non si può rinominare né eliminare.'
@@ -257,6 +289,7 @@ function FoglioVoce({ k, nome, usi, onClose }: { k: Chiave; nome: string; usi: n
       aperto
       titolo={k === 'metodo' ? 'Modifica metodo' : 'Modifica categoria'}
       onClose={onClose}
+      sporco={testoNome !== nome || testoParole !== vecchie.join(', ')}
       piede={<>{!blocco && <button type="button" className="sec imp-elimina" onClick={elimina}>Elimina</button>}<button type="submit" form="imp-voce">Salva</button></>}
     >
       <form id="imp-voce" className="imp-voce" onSubmit={salva}>

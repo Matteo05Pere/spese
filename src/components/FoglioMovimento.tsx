@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { oggi } from '../date'
-import { daFoglio, importoTesto, testoSalvata, validaFoglio, type ErroreFoglio, type ValoriFoglio } from '../oggi'
+import { daFoglio, importoTesto, testoAvviso, testoSalvata, validaFoglio, type ErroreFoglio, type ValoriFoglio } from '../oggi'
 import { proponiCategoria } from '../parse'
 import { useStato } from '../stato'
 import { uid, useStore } from '../store'
@@ -21,7 +21,7 @@ function Foglio({ iniziale, onClose }: { iniziale: Partial<Movimento>; onClose: 
   const { mostra } = useToast()
   const { metodi, categorie } = dati.impostazioni
   const modifica = !!iniziale.id
-  const [f, setF] = useState({
+  const [inizio] = useState({
     importo: importoTesto(iniziale.importo),
     tipo: iniziale.tipo ?? 'uscita',
     metodo: iniziale.metodo ?? metodi[0] ?? '',
@@ -30,6 +30,7 @@ function Foglio({ iniziale, onClose }: { iniziale: Partial<Movimento>; onClose: 
     nota: iniziale.nota ?? '',
     chiuso: !!iniziale.chiuso,
   })
+  const [f, setF] = useState(inizio)
   const [err, setErr] = useState<ErroreFoglio | null>(null)
   const occupato = useRef(false) // un solo salvataggio (o eliminazione) alla volta
   const chiusura = useRef(false)
@@ -62,19 +63,20 @@ function Foglio({ iniziale, onClose }: { iniziale: Partial<Movimento>; onClose: 
     const m = daFoglio(iniziale, v, iniziale.id ?? uid())
     const visibile = sezione === 'Oggi' ? m.data === giorno : modifica
     void esegui(() => salva(m), 'Salvataggio non riuscito: riprova.', () =>
-      mostra({ testo: testoSalvata(modifica, visibile, m.data), azione: visibile ? undefined : { etichetta: 'Vedi', onClick: () => (setGiorno(m.data), vai('Oggi')) } }))
+      mostra({ testo: testoAvviso(testoSalvata(modifica, visibile, m.data), m, dati.movimenti, dati.impostazioni, oggi()), azione: visibile ? undefined : { etichetta: 'Vedi', onClick: () => (setGiorno(m.data), vai('Oggi')) } }))
   }
-  const togli = () => {
+  const togli = (e: MouseEvent) => {
+    const fuoco = e.detail === 0 // da tastiera o lettore di schermo: il focus va su Annulla, che altrimenti è in fondo alla pagina
     const m = iniziale as Movimento
     // stesso movimento, stesso id; se il ripristino fallisce si può riprovare
-    const avvisa = (testo: string) => mostra({ testo, azione: { etichetta: 'Annulla', onClick: async () => { if (!(await salva(m))) avvisa('Ripristino non riuscito') } } })
+    const avvisa = (testo: string) => mostra({ testo, fuoco, azione: { etichetta: 'Annulla', onClick: async () => { if (!(await salva(m))) avvisa('Ripristino non riuscito') } } })
     void esegui(() => elimina(m.id), 'Eliminazione non riuscita: riprova.', () => avvisa('Eliminata'))
   }
   // il nuovo foglio parte da ciò che si vede, comprese le modifiche non salvate; la data torna a oggi
   const duplica = () => apriFoglio({ ...(validaFoglio(v) ? iniziale : daFoglio(iniziale, v, '')), id: undefined, chiuso: undefined, data: oggi() })
 
   return (
-    <Sheet aperto titolo={modifica ? 'Modifica movimento' : 'Nuovo movimento'} onClose={chiudi}
+    <Sheet aperto titolo={modifica ? 'Modifica movimento' : 'Nuovo movimento'} onClose={chiudi} sporco={JSON.stringify(f) !== JSON.stringify(inizio)}
       piede={<>
         {modifica && <button type="button" className="sec oggi-elimina" onClick={togli}>Elimina</button>}
         {modifica && <button type="button" className="sec" onClick={duplica}>Duplica</button>}

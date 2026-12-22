@@ -62,9 +62,16 @@ describe('diario', () => {
     expect(evidenzia('un caffe\u0300 al bar', 'caffè')).toEqual(['un ', 'caffe\u0300', ' al bar'])
     expect(evidenzia('niente', 'x')).toEqual(['niente', '', ''])
   })
+  it('per parole: ordine libero, mese dalla data, evidenziata la prima parola intera', () => {
+    expect(cercaDiario(note, { testo: 'mare di nicolò' })).toEqual(['2026-12-20'])
+    expect(cercaDiario(note, { testo: 'nicolò di gennaio' })).toEqual(['2025-01-01'])
+    expect(cercaDiario(note, { testo: 'colo' })).toEqual([])
+    expect(evidenzia('uscita per sci e mare', 'mare sci')).toEqual(['uscita per ', 'sci', ' e mare'])
+    expect(evidenzia('costa 5 € circa', '€')).toEqual(['costa 5 ', '€', ' circa'])
+  })
   it('accorcia le note lunghe attorno al trovato', () => {
-    const [prima, trovato, dopo] = evidenzia(`${'a'.repeat(300)}mare${'b'.repeat(300)}`, 'mare')
-    expect([prima, trovato, dopo]).toEqual([`…${'a'.repeat(40)}`, 'mare', `${'b'.repeat(100)}…`])
+    const [prima, trovato, dopo] = evidenzia(`${'a'.repeat(300)} mare ${'b'.repeat(300)}`, 'mare')
+    expect([prima, trovato, dopo]).toEqual([`…${'a'.repeat(39)} `, 'mare', ` ${'b'.repeat(99)}…`])
   })
 })
 

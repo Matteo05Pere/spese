@@ -1,6 +1,6 @@
 import { startTransition, useMemo, useRef, useState } from 'react'
 import { toCsv } from '../backup'
-import { filtra, norm, totali, type Filtro } from '../calc'
+import { cercatore, filtra, norm, paroleCercate, totali, type Filtro } from '../calc'
 import { dateInvertite, Filtri, filtriAttivi } from '../components/Filtri'
 import { Icona } from '../components/Icone'
 import { ListaMovimenti } from '../components/ListaMovimenti'
@@ -8,7 +8,7 @@ import { RiquadroTotali } from '../components/RiquadroTotali'
 import { useToast } from '../components/Toast'
 import { oggi } from '../date'
 import { intestazioneGiorno } from '../format'
-import { fuocoTitolo } from '../fuoco'
+import { fuocoSuNuovo, fuocoTitolo } from '../fuoco'
 import { ordina } from '../ordina'
 import { scarica } from '../scarica'
 import { useStato } from '../stato'
@@ -27,18 +27,20 @@ export function primiGiorni(ordinati: Movimento[], n: number): { mostrati: Movim
 
 /** Giorni la cui nota contiene il testo cercato, dal più recente. Vale il periodo; categoria, metodo e tipo il diario non li ha. */
 export function cercaDiario(note: Record<string, string>, f: Filtro): string[] {
-  const t = norm(f.testo?.trim() ?? '')
-  if (!t) return []
-  return Object.keys(note).filter((g) => (!f.da || g >= f.da) && (!f.a || g <= f.a) && norm(note[g]).includes(t)).sort().reverse()
+  if (!f.testo?.trim()) return []
+  const trova = cercatore(f.testo)
+  return Object.keys(note).filter((g) => (!f.da || g >= f.da) && (!f.a || g <= f.a) && trova(note[g], g)).sort().reverse()
 }
 
 /** Estratto attorno alla prima corrispondenza: [prima, trovato, dopo]. Ignora maiuscole e accenti come la ricerca. */
 export function evidenzia(nota: string, testo: string): [string, string, string] {
-  const t = norm(testo.trim())
   let piatto = ''
   const pos: number[] = [] // carattere di `piatto` -> posizione in `nota`
   for (let i = 0; i < nota.length; i++) for (const c of norm(nota[i])) (piatto += c), pos.push(i)
-  const i = t ? piatto.indexOf(t) : -1
+  // la prima parola cercata che apre una parola della nota; con soli simboli, il testo così com'è
+  const parole = paroleCercate(testo)
+  const trovate = (parole.length ? parole : [norm(testo.trim())]).filter(Boolean).map((t) => ({ t, i: parole.length ? piatto.search(new RegExp(`(?<![\\p{L}\\p{N}])${t}`, 'u')) : piatto.indexOf(t) }))
+  const { t, i } = trovate.filter((x) => x.i >= 0).sort((a, b) => a.i - b.i)[0] ?? { t: '', i: -1 }
   if (i < 0) return [nota, '', '']
   const da = pos[i], a = pos[i + t.length] ?? nota.length
   const inizio = da > 60 ? da - 40 : 0, fine = nota.length > a + 120 ? a + 100 : nota.length
@@ -51,7 +53,7 @@ export const nomeCsv = (f: Filtro) =>
 const quanti = (n: number) => `${n} ${n === 1 ? 'movimento' : 'movimenti'}`
 
 export function Movimenti() {
-  const { dati } = useStore()
+  const { dati, leggiFresco } = useStore()
   const { filtro, setFiltro, setGiorno, vai, apriFoglio } = useStato()
   const { mostra } = useToast()
   const [testo, setTesto] = useState(filtro.testo ?? '') // il campo risponde subito, i risultati seguono
@@ -59,6 +61,7 @@ export function Movimenti() {
   const [pagina, setPagina] = useState({ filtro, giorni: GIORNI, note: NOTE })
   const { giorni, note } = pagina.filtro === filtro ? pagina : { giorni: GIORNI, note: NOTE } // filtro nuovo: si riparte
   const pulsante = useRef<HTMLButtonElement>(null)
+  const risultati = useRef<HTMLHeadingElement>(null)
 
   const res = useMemo(() => ordina(filtra(dati.movimenti, filtro)), [dati.movimenti, filtro])
   const { mostrati, restanti } = useMemo(() => primiGiorni(res, giorni), [res, giorni])
@@ -73,10 +76,17 @@ export function Movimenti() {
     setTesto(t)
     startTransition(() => setFiltro((f) => ({ ...f, testo: t })))
   }
-  const esporta = () => {
-    const nome = nomeCsv(filtro)
-    scarica(nome, toCsv(res), 'text/csv')
-    mostra({ testo: `${res.length === 1 ? 'Esportato' : 'Esportati'} ${quanti(res.length)} in ${nome}` })
+  const altri = () => {
+    const mostra = () => setPagina({ filtro, note, giorni: giorni + GIORNI })
+    if (restanti > GIORNI) mostra()
+    else fuocoSuNuovo(mostra, '.gruppo li:first-child button', giorni) // era l'ultima pagina: il pulsante sparisce
+  }
+  const esporta = async () => {
+    const d = await leggiFresco() // non la copia a schermo: un'altra scheda può aver scritto
+    if (!d) return mostra({ testo: 'Esportazione non riuscita: dati non leggibili' })
+    const nome = nomeCsv(filtro), righe = filtra(d.movimenti, filtro)
+    scarica(nome, toCsv(righe), 'text/csv')
+    mostra({ testo: `${righe.length === 1 ? 'Esportato' : 'Esportati'} ${quanti(righe.length)} in ${nome}` })
   }
 
   if (!dati.movimenti.length && !Object.keys(dati.note).length)
@@ -89,7 +99,8 @@ export function Movimenti() {
   return (
     <div className="colonne filtri-lato">
       <div className="lato">
-        <form className="mov-barra" role="search" onSubmit={(e) => (e.preventDefault(), (document.activeElement as HTMLElement).blur())}>
+        <h2 className="sr-only">Ricerca e filtri</h2>
+        <form className="mov-barra" role="search" onSubmit={(e) => (e.preventDefault(), risultati.current?.focus({ preventScroll: true }))}>
           <input type="search" enterKeyHint="search" aria-label="Cerca" placeholder="Nota, categoria o diario" value={testo} onChange={(e) => cerca(e.target.value)} />
           <button ref={pulsante} type="button" className="sec mov-apri" aria-expanded={aperto} aria-controls="mov-pannello" onClick={() => setAperto(!aperto)}>
             <Icona nome="filtri" dim={20} />Filtri{nelPannello > 0 && ` (${nelPannello})`}
@@ -109,6 +120,7 @@ export function Movimenti() {
         </div>
       </div>
       <div>
+        <h2 ref={risultati} tabIndex={-1} className="sr-only">Risultati</h2>
         <p className="sr-only" role="status">{quanti(res.length)}{diario.length > 0 && `, ${diario.length} nel diario`}</p>
         {res.length > 0 && <RiquadroTotali t={totali(res)} titolo={quanti(res.length)} />}
         {diario.length > 0 && (
@@ -124,14 +136,14 @@ export function Movimenti() {
                 )
               })}
             </ul>
-            {diario.length > note && <button className="link" onClick={() => setPagina({ filtro, giorni, note: Infinity })}>Mostra tutti i {diario.length} giorni del diario</button>}
+            {diario.length > note && <button className="link" onClick={() => fuocoSuNuovo(() => setPagina({ filtro, giorni, note: Infinity }), '.mov-diario button', note)}>Mostra tutti i {diario.length} giorni del diario</button>}
           </section>
         )}
         {res.length > 0 ? (
           <>
             <button className="link mov-csv" onClick={esporta}>Esporta CSV</button>
             <ListaMovimenti movs={mostrati} gruppi />
-            {restanti > 0 && <button className="sec mov-altri" onClick={() => setPagina({ filtro, note, giorni: giorni + GIORNI })}>Mostra altri giorni ({restanti})</button>}
+            {restanti > 0 && <button className="sec mov-altri" onClick={altri}>Mostra altri giorni ({restanti})</button>}
           </>
         ) : (
           <div className="card mov-vuoto">
