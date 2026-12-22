@@ -5,9 +5,23 @@ export interface Storage {
   load(): Promise<Dati>
   putMovimento(m: Movimento): Promise<void>
   deleteMovimento(id: string): Promise<void>
-  putNota(data: string, testo: string): Promise<void> // testo vuoto = cancella
+  /** Testo vuoto = cancella. Con `base` (il testo da cui si è partiti) non sovrascrive una nota cambiata nel frattempo: vedi unisciNota. Restituisce il testo salvato. */
+  putNota(data: string, testo: string, base?: string): Promise<string>
   putImpostazioni(i: Impostazioni): Promise<void>
   replaceAll(d: Dati): Promise<void>
+  /**
+   * Legge, modifica e riscrive in una sola transazione: un'altra scheda non può scrivere in mezzo.
+   * `fn` è sincrona e non modifica `d`; le parti restituite con lo stesso riferimento non vengono riscritte.
+   */
+  trasforma(fn: (d: Dati) => Dati): Promise<Dati>
+}
+
+/** La nota da salvare quando si è partiti da `base` e nel DB ora c'è `attuale`: se un'altra scheda l'ha cambiata si tengono entrambi i testi. */
+export function unisciNota(base: string | undefined, attuale: string, nuovo: string): string {
+  if (base === undefined || attuale === base || nuovo.startsWith(attuale)) return nuovo
+  if (attuale.startsWith(nuovo) || attuale.endsWith(`\n\n${nuovo}`)) return attuale
+  if (base && attuale.endsWith(`\n\n${base}`)) return attuale.slice(0, -base.length) + nuovo // già unita: si aggiorna solo la propria parte
+  return `${attuale}\n\n${nuovo}`
 }
 
 export function memoryStorage(): Storage {
@@ -20,9 +34,11 @@ export function memoryStorage(): Storage {
     deleteMovimento: async (id) => {
       d.movimenti = d.movimenti.filter((x) => x.id !== id)
     },
-    putNota: async (data, testo) => {
-      if (testo) d.note[data] = testo
+    putNota: async (data, testo, base) => {
+      const n = unisciNota(base, d.note[data] ?? '', testo)
+      if (n) d.note[data] = n
       else delete d.note[data]
+      return n
     },
     putImpostazioni: async (i) => {
       d.impostazioni = structuredClone(i)
@@ -30,6 +46,7 @@ export function memoryStorage(): Storage {
     replaceAll: async (n) => {
       d = structuredClone(n)
     },
+    trasforma: async (fn) => structuredClone((d = structuredClone(fn(d)))),
   }
 }
 
@@ -58,21 +75,43 @@ export function idbStorage(nome = 'spese'): Storage {
     }
   }
 
-  return {
-    async load() {
-      const t = await tx(['movimenti', 'note', 'meta'], 'readonly')
-      const [movimenti, chiavi, valori, imp] = await Promise.all([
-        req(t.objectStore('movimenti').getAll() as IDBRequest<Movimento[]>),
-        req(t.objectStore('note').getAllKeys() as IDBRequest<string[]>),
-        req(t.objectStore('note').getAll() as IDBRequest<string[]>),
-        req(t.objectStore('meta').get('impostazioni') as IDBRequest<Impostazioni | undefined>),
-      ])
-      return {
-        movimenti,
-        note: Object.fromEntries(chiavi.map((k, i) => [k, valori[i]])),
-        impostazioni: imp ?? structuredClone(IMPOSTAZIONI_DEFAULT),
+  const TUTTI = ['movimenti', 'note', 'meta']
+  const leggi = async (t: IDBTransaction): Promise<Dati> => {
+    const [movimenti, chiavi, valori, imp] = await Promise.all([
+      req(t.objectStore('movimenti').getAll() as IDBRequest<Movimento[]>),
+      req(t.objectStore('note').getAllKeys() as IDBRequest<string[]>),
+      req(t.objectStore('note').getAll() as IDBRequest<string[]>),
+      req(t.objectStore('meta').get('impostazioni') as IDBRequest<Impostazioni | undefined>),
+    ])
+    return { movimenti, note: Object.fromEntries(chiavi.map((k, i) => [k, valori[i]])), impostazioni: imp ?? structuredClone(IMPOSTAZIONI_DEFAULT) }
+  }
+  const trasforma = async (fn: (d: Dati) => Dati) => {
+    const t = await tx(TUTTI, 'readwrite')
+    const finita = fine(t)
+    finita.catch(() => {}) // se si annulla qui sotto, l'errore utile è quello rilanciato
+    let n: Dati
+    try {
+      const d = await leggi(t)
+      n = fn(d)
+      const [movimenti, note, meta] = TUTTI.map((s) => t.objectStore(s))
+      if (n.movimenti !== d.movimenti) movimenti.clear(), n.movimenti.forEach((m) => movimenti.put(m))
+      if (n.note !== d.note) note.clear(), Object.entries(n.note).forEach(([k, v]) => note.put(v, k))
+      if (n.impostazioni !== d.impostazioni) meta.put(n.impostazioni, 'impostazioni')
+    } catch (e) {
+      try {
+        t.abort() // niente commit a metà: i vecchi dati restano
+      } catch {
+        // già annullata dal browser
       }
-    },
+      throw e
+    }
+    await finita
+    return n
+  }
+
+  return {
+    load: async () => leggi(await tx(TUTTI, 'readonly')),
+    trasforma,
     async putMovimento(m) {
       const t = await tx(['movimenti'], 'readwrite')
       t.objectStore('movimenti').put(m)
@@ -83,29 +122,21 @@ export function idbStorage(nome = 'spese'): Storage {
       t.objectStore('movimenti').delete(id)
       await fine(t)
     },
-    async putNota(data, testo) {
+    async putNota(data, testo, base) {
       const t = await tx(['note'], 'readwrite')
-      testo ? t.objectStore('note').put(testo, data) : t.objectStore('note').delete(data)
-      await fine(t)
+      const finita = fine(t)
+      finita.catch(() => {})
+      const note = t.objectStore('note')
+      const n = unisciNota(base, (await req(note.get(data) as IDBRequest<string | undefined>)) ?? '', testo)
+      n ? note.put(n, data) : note.delete(data)
+      await finita
+      return n
     },
     async putImpostazioni(i) {
       const t = await tx(['meta'], 'readwrite')
       t.objectStore('meta').put(i, 'impostazioni')
       await fine(t)
     },
-    async replaceAll(d) {
-      const t = await tx(['movimenti', 'note', 'meta'], 'readwrite')
-      try {
-        t.objectStore('movimenti').clear()
-        t.objectStore('note').clear()
-        d.movimenti.forEach((m) => t.objectStore('movimenti').put(m))
-        Object.entries(d.note).forEach(([k, v]) => t.objectStore('note').put(v, k))
-        t.objectStore('meta').put(d.impostazioni, 'impostazioni')
-      } catch (e) {
-        t.abort() // niente commit a metà: i vecchi dati restano
-        throw e
-      }
-      await fine(t)
-    },
+    replaceAll: async (d) => void (await trasforma(() => d)),
   }
 }

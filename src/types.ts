@@ -15,6 +15,7 @@ export interface Movimento {
   metodo: string
   categoria: string
   nota: string
+  chiuso?: boolean // solo per "da dare": saldato, non conta più nel totale
 }
 
 export interface Categoria {
@@ -25,6 +26,13 @@ export interface Categoria {
 export interface Impostazioni {
   metodi: string[]
   categorie: Categoria[]
+  budget?: Budget
+}
+
+/** Limiti di spesa in centesimi al mese, uguali per tutti i mesi. Assente = nessun budget. */
+export interface Budget {
+  totale?: number
+  perCategoria?: Record<string, number> // nome categoria -> limite
 }
 
 export interface Dati {

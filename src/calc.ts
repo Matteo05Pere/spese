@@ -1,4 +1,4 @@
-import { giorniTra } from './date'
+import { giorniTra, MESI } from './date'
 import type { Movimento } from './types'
 
 export interface Totali {
@@ -12,10 +12,10 @@ export interface Totali {
 
 /** Solo entrata/uscita contano nel saldo; investimento e da_dare restano a parte. */
 export function totali(movs: Movimento[]): Totali {
-  const t: Totali = { entrate: 0, uscite: 0, saldo: 0, investimenti: 0, daDare: 0, perMetodo: {} }
+  const t: Totali = { entrate: 0, uscite: 0, saldo: 0, investimenti: 0, daDare: 0, perMetodo: Object.create(null) } // senza prototipo: un metodo può chiamarsi "constructor"
   for (const m of movs) {
     if (m.tipo === 'investimento') t.investimenti += m.importo
-    else if (m.tipo === 'da_dare') t.daDare += m.importo
+    else if (m.tipo === 'da_dare') t.daDare += m.chiuso ? 0 : m.importo
     else {
       const pm = (t.perMetodo[m.metodo] ??= { entrate: 0, uscite: 0 })
       if (m.tipo === 'entrata') (t.entrate += m.importo), (pm.entrate += m.importo)
@@ -60,24 +60,56 @@ export function giorniAZero(movs: Movimento[], da: string, a: string) {
 export interface Filtro {
   da?: string
   a?: string
-  categoria?: string
+  categoria?: string // una sola: comoda per chi arriva da un'altra schermata
+  categorie?: string[] // si somma a `categoria`: basta che il movimento sia in una delle due
   metodo?: string
   tipo?: string
+  aperti?: boolean // solo i "da dare" non ancora saldati
   testo?: string
 }
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 export { norm }
 
+/** Le categorie scelte, da `categoria` e `categorie` insieme. Vuoto = tutte. */
+export const categorieDi = (f: Filtro) => [...new Set([...(f.categorie ?? []), ...(f.categoria ? [f.categoria] : [])])]
+
+/** Le parole di un testo, senza maiuscole, accenti e punteggiatura. Le emoji contano come parole. */
+export const parole = (s: string) => norm(s).match(/[\p{L}\p{N}]+|\p{Extended_Pictographic}/gu) ?? []
+
+const VUOTE = new Set('di a da in con su per tra fra e o il lo la i gli le l un uno una d del dello della dei degli delle dell al allo alla ai agli alle all dal dallo dalla dai dagli dalle dall nel nello nella nei negli nelle nell sul sullo sulla sui sugli sulle sull'.split(' '))
+/** Le parole da cercare: senza quelle vuote ("benzina di marzo" = benzina, marzo), a meno che non ci sia altro. */
+export function paroleCercate(ricerca: string): string[] {
+  const tutte = parole(ricerca)
+  const piene = tutte.filter((p) => !VUOTE.has(p))
+  return piene.length ? piene : tutte
+}
+
+/** Ricerca pronta da usare su molti testi: ogni parola cercata deve essere l'inizio di una parola del testo, oppure il mese o l'anno della data. */
+export function cercatore(ricerca: string): (testo: string, data: string) => boolean {
+  const cercate = paroleCercate(ricerca).map((p) => {
+    const mese = MESI.indexOf(p) + 1
+    return { p, data: mese ? new RegExp(`-${String(mese).padStart(2, '0')}-`) : /^(19|20)\d\d$/.test(p) ? new RegExp(`^${p}`) : null }
+  })
+  const grezza = norm(ricerca.trim()) // solo simboli ("€"): nessuna parola, si cerca così com'è
+  if (!cercate.length) return (testo) => norm(testo).includes(grezza)
+  return (testo, data) => {
+    const w = parole(testo)
+    return cercate.every((c) => c.data?.test(data) || w.some((x) => x.startsWith(c.p)))
+  }
+}
+
 export function filtra(movs: Movimento[], f: Filtro): Movimento[] {
-  const t = f.testo ? norm(f.testo.trim()) : ''
+  const trova = f.testo?.trim() ? cercatore(f.testo) : null
+  const categorie = categorieDi(f)
   return movs.filter(
     (m) =>
       (!f.da || m.data >= f.da) &&
       (!f.a || m.data <= f.a) &&
-      (!f.categoria || m.categoria === f.categoria) &&
+      (!categorie.length || categorie.includes(m.categoria)) &&
       (!f.metodo || m.metodo === f.metodo) &&
       (!f.tipo || m.tipo === f.tipo) &&
-      (!t || norm(`${m.nota} ${m.categoria}`).includes(t)),
+      (!f.aperti || (m.tipo === 'da_dare' && !m.chiuso)) &&
+      (!trova || trova(`${m.nota} ${m.categoria}`, m.data)),
   )
 }
