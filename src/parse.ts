@@ -1,0 +1,88 @@
+import { addGiorni, dataValida, fmtData } from './date'
+import { norm } from './calc'
+import { aCentesimi } from './money'
+import type { Impostazioni, Tipo } from './types'
+
+export interface Bozza {
+  data: string
+  importo: number
+  tipo: Tipo
+  metodo: string
+  categoria: string
+  nota: string
+}
+
+const DATA_IT = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/
+
+function parseDataToken(t: string, oggi: string): string | null {
+  const l = norm(t).replace(/^l'/, '')
+  if (l === 'oggi') return oggi
+  if (l === 'ieri') return addGiorni(oggi, -1)
+  if (l === 'altroieri') return addGiorni(oggi, -2)
+  if (dataValida(t)) return t
+  const m = DATA_IT.exec(t)
+  if (!m) return null
+  const anno = Number(m[3] ?? oggi.slice(0, 4))
+  if (anno < 1900 || anno > 2200) return null
+  const d = new Date(anno, Number(m[2]) - 1, Number(m[1]))
+  if (d.getMonth() !== Number(m[2]) - 1) return null // scarta 31/02 ecc.
+  if (!m[3] && fmtData(d) > oggi) d.setFullYear(anno - 1) // "31/12" scritto a gennaio = l'anno scorso
+  return fmtData(d)
+}
+
+// minuscolo, senza accenti né punteggiatura: confronto "a parole intere"
+const parole = (s: string) => norm(s).replace(/[^a-z0-9]+/g, ' ').trim()
+
+/**
+ * `<importo> <testo> [metodo] [data]`, `+` davanti all'importo = entrata.
+ * `oggi` = data reale (per "ieri", "oggi"); `base` = data di default se non scritta (es. il giorno che stai guardando).
+ * Il metodo è riconosciuto solo come ULTIMA parte del testo ("10 carta regalo" resta una nota). null se manca un importo valido.
+ */
+export function parseRapido(input: string, imp: Impostazioni, oggi: string, base = oggi): Bozza | null {
+  const tokens = input
+    .replace(/€/g, ' ') // "1,50€", "€1,50", "1,50 €"
+    .replace(/(^|\s)\+\s+(?=\d)/, '$1+') // "+ 100" = "+100"
+    .replace(/\bda\s+dare\b/gi, 'dare')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+  // il primo token che sembra un numero deve essere un importo valido ("12,345" o "1.5.2" -> rifiutato, non ignorato)
+  const i = tokens.findIndex((t) => /^[+]?[\d.,]*\d[\d.,]*$/.test(t))
+  if (i < 0) return null
+  const raw = tokens[i]
+  const num = raw.replace('+', '')
+  const migliaia = /^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(num) // 1.234,56
+  const importo = aCentesimi(migliaia ? num.replace(/\./g, '') : num)
+  if (!importo) return null
+
+  let tipo: Tipo = raw.startsWith('+') ? 'entrata' : 'uscita'
+  let data = base
+  const resto: string[] = []
+  tokens.forEach((t, k) => {
+    if (k === i) return
+    const d = parseDataToken(t, oggi)
+    if (d) data = d
+    else if (norm(t) === 'investimento') tipo = 'investimento'
+    else if (norm(t) === 'dare') tipo = 'da_dare'
+    else resto.push(t)
+  })
+
+  // metodo: i metodi (anche di più parole) che chiudono il testo; vince il più lungo
+  let metodo = imp.metodi[0] ?? ''
+  let nota = resto
+  const finali = imp.metodi.filter((m) => parole(m)).sort((a, b) => parole(b).split(' ').length - parole(a).split(' ').length)
+  for (const m of finali) {
+    const n = parole(m).split(' ').length
+    if (resto.length >= n && parole(resto.slice(-n).join(' ')) === parole(m)) {
+      metodo = m
+      nota = resto.slice(0, -n)
+      break
+    }
+  }
+
+  // categoria: nome o parola chiave (anche di più parole) come parole intere nel testo
+  const testo = ` ${parole(nota.join(' '))} `
+  const cat = imp.categorie.find((c) => [c.nome, ...c.parole].some((p) => parole(p) && testo.includes(` ${parole(p)} `)))
+  const categoria = cat?.nome ?? imp.categorie.find((c) => c.nome === 'Altro')?.nome ?? 'Altro'
+  return { data, importo, tipo, metodo, categoria, nota: nota.join(' ') }
+}
