@@ -50,18 +50,18 @@ interface Props {
   movs: Movimento[] // solo quelli del mese
   onGiorno: (g: string) => void
   onMese?: (mese: string) => void // le frecce della tastiera sono uscite dal mese
-  iniziale?: string // giorno da cui parte la tastiera
+  scelto?: string // giorno di cui si vede il dettaglio
 }
 
 const PASSI: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }
 
-export function Heatmap({ mese, movs, onGiorno, onMese, iniziale = '' }: Props) {
+export function Heatmap({ mese, movs, onGiorno, onMese, scelto = '' }: Props) {
   const griglia = useRef<HTMLDivElement>(null)
   const daFuoco = useRef(false)
-  const [attivo, setAttivo] = useState(iniziale)
+  const [attivo, setAttivo] = useState('')
   const adesso = oggi()
   // un solo giorno nel giro di Tab: agli altri si arriva con le frecce
-  const fermo = [attivo, adesso].find((g) => g.startsWith(mese)) ?? `${mese}-01`
+  const fermo = [attivo, scelto, adesso].find((g) => g.startsWith(mese)) ?? `${mese}-01`
 
   useEffect(() => {
     if (!daFuoco.current) return
@@ -97,13 +97,13 @@ export function Heatmap({ mese, movs, onGiorno, onMese, iniziale = '' }: Props) 
               const { uscite, entrate } = totali(pg[g] ?? [])
               const parti = [uscite > 0 && `uscite ${euro(uscite)}`, entrate > 0 && `entrate ${euro(entrate)}`].filter(Boolean)
               return (
-                <div key={c} role="gridcell">
+                <div key={c} role="gridcell" aria-selected={g === scelto}>
                   <button
-                    className={`cella${g === adesso ? ' oggi' : ''}${g > adesso ? ' cal-futuro' : ''}`}
+                    className={`cella${g === adesso ? ' oggi' : ''}${g > adesso ? ' cal-futuro' : ''}${g === scelto ? ' cal-scelto' : ''}`}
                     data-l={livello(uscite, spese)}
                     tabIndex={g === fermo ? 0 : -1}
                     aria-current={g === adesso ? 'date' : undefined}
-                    onClick={() => onGiorno(g)}
+                    onClick={() => (setAttivo(g), onGiorno(g))}
                   >
                     <span>{+g.slice(8)}</span>
                     {uscite > 0 && <small>{euroBreve(uscite)}</small>}
@@ -119,7 +119,7 @@ export function Heatmap({ mese, movs, onGiorno, onMese, iniziale = '' }: Props) 
       </div>
       {spese.length > 0 && (
         <p className="cal-legenda">
-          Uscite: meno {[1, 2, 3, 4].map((l) => <i key={l} data-l={l} />)} più, rispetto agli altri giorni del mese. Con il + le entrate.
+          <span>Spesa bassa {[1, 2, 3, 4].map((l) => <i key={l} data-l={l} />)} alta</span> <span>Il + sono entrate</span>
         </p>
       )}
     </div>

@@ -1,13 +1,13 @@
-import { useState } from 'react'
-import { categorieConDelta, intervallo, nomeConfronto, percento, periodoPrecedente, primaData, serieCumulata, spostaPeriodo, statistiche, stimaFineMese, testoConfronto, testoIntervallo, uscitePerMese, variazione, type Periodo, type TipoPeriodo } from '../analisi'
-import { statoBudget, type VoceBudget } from '../budget'
+import { useEffect, useRef, useState } from 'react'
+import { categorieConDelta, intervallo, nomeConfronto, percento, periodoPrecedente, primaData, serieCumulata, spostaPeriodo, statistiche, stimaFineMese, testoIntervallo, uscitePerMese, variazione, type Periodo, type TipoPeriodo } from '../analisi'
+import { statoBudget, type StatoBudget, type VoceBudget } from '../budget'
 import { filtra, topSpese, totali } from '../calc'
-import { stileCategoria } from '../categorie-stile'
-import { Barre, BarraDivisa, BarraVoce, LineaCumulata } from '../components/Grafici'
-import { Icona } from '../components/Icone'
-import { ListaMovimenti } from '../components/ListaMovimenti'
+import { coloreCategoria } from '../categorie-stile'
+import { Barra, Barre, BarraDivisa, LineaCumulata } from '../components/Grafici'
+import { IconaCategoria } from '../components/IconaCategoria'
+import { Icona, Portafoglio } from '../components/Icone'
 import { addGiorni, dataValida, giorniTra, oggi } from '../date'
-import { euro, meseBreve } from '../format'
+import { dataBreve, euro, meseBreve } from '../format'
 import { useStato } from '../stato'
 import { useStore } from '../store'
 
@@ -20,7 +20,8 @@ const CHIP: [TipoPeriodo, string][] = [
   ['tutto', 'Tutto'],
   ['personalizzato', 'Date…'],
 ]
-const PRIME = 6
+const PRIME = 6 // categorie visibili subito
+const PRIME_SPESE = 5
 const maiuscola = (s: string) => s[0].toUpperCase() + s.slice(1)
 
 type Variazione = ReturnType<typeof variazione>
@@ -29,10 +30,6 @@ function testoVariazione({ delta, perc }: Variazione) {
   if (!delta) return '= come prima'
   const quanto = perc === null || Math.abs(perc) > 999 ? euro(Math.abs(delta)) : percento(Math.abs(perc) || 0.5)
   return `${delta > 0 ? '▲' : '▼'} ${quanto} in ${delta > 0 ? 'più' : 'meno'}`
-}
-
-function Numero({ nome, valore, cls, v }: { nome: string; valore: number; cls?: string; v: Variazione | null | false }) {
-  return <div><span>{nome}</span><b className={cls}>{euro(valore)}</b>{v && <small>{testoVariazione(v)}</small>}</div>
 }
 
 /** Tiene il testo mentre si scrive la data e la applica solo quando è completa e sensata. */
@@ -45,23 +42,66 @@ function CampoData({ nome, valore, onCambia }: { nome: string; valore: string; o
   return <label>{nome}<input type="date" value={testo ?? valore} onChange={(e) => cambia(e.target.value)} onBlur={() => setTesto(null)} /></label>
 }
 
-function VoceDiBudget({ nome, b, nota }: { nome: string; b: VoceBudget; nota?: string }) {
-  const avviso = { ok: '', attenzione: 'Quasi finito', superato: `Superato di ${euro(b.speso - b.limite)}` }[b.stato]
+const restaDi = (b: VoceBudget) => (b.stato === 'superato' ? { testo: 'Superato di', v: b.speso - b.limite } : { testo: 'Restano', v: b.limite - b.speso })
+
+/** Pillole del periodo: una riga sola che scorre; quella scelta resta sempre in vista. */
+function Pillole({ scelta, onScegli }: { scelta: TipoPeriodo | null; onScegli(t: TipoPeriodo): void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    ref.current!.querySelector('input:checked')?.parentElement!.scrollIntoView({ inline: 'center', block: 'nearest' }) // fra graffe: in Chrome recente restituisce una promessa, che React prenderebbe per la pulizia
+  }, [scelta])
   return (
-    <BarraVoce
-      titolo={nome}
-      valore={`${euro(b.speso)} di ${euro(b.limite)}`}
-      quota={b.perc}
-      cls={`ana-${b.stato}`}
-      sotto={<>{avviso && <b className={`ana-avviso-${b.stato}`}>⚠ {avviso}</b>}<span>{b.perc}%{b.speso <= b.limite && ` · restano ${euro(b.limite - b.speso)}`}{nota}</span></>}
-    />
+    <div ref={ref} className="ana-periodi" role="radiogroup" aria-label="Periodo">
+      {CHIP.map(([tipo, nome]) => (
+        <label key={tipo} className="chip"><input type="radio" name="ana-periodo" className="sr-only" checked={scelta === tipo} onChange={() => onScegli(tipo)} /><span>{nome}</span></label>
+      ))}
+    </div>
   )
 }
 
+function Budget({ nome, budget: { totale, categorie }, inCorso }: { nome: string; budget: StatoBudget; inCorso: boolean }) {
+  return (
+    <section>
+      <header className="titolo-sezione"><h3>Budget di {nome}</h3></header>
+      <div className="riquadro">
+        {totale && (
+          <div className={`ana-budget ana-${totale.stato}`}>
+            <p className="ana-budget-testa"><small>{restaDi(totale).testo}</small> <b>{euro(restaDi(totale).v)}</b>{totale.stato === 'attenzione' && <span className="pill">Quasi finito</span>}</p>
+            <Barra quota={totale.perc} />
+            <p className="ana-sotto"><span>{euro(totale.speso)} di {euro(totale.limite)}</span> <span>{totale.perc}%</span></p>
+            {inCorso && totale.quotaGiorno > 0 && <p>Puoi ancora spendere <strong>{euro(totale.quotaGiorno)}</strong> al giorno</p>}
+          </div>
+        )}
+        <ul className="lista">
+          {categorie.map((c) => (
+            <li key={c.categoria}>
+              <div className="riga">
+                <IconaCategoria nome={c.categoria} />
+                <span className={`riga-corpo ana-${c.stato}`}>
+                  <span className="riga-testo">{c.categoria}</span>{' '}
+                  <span className="ana-resta">{restaDi(c).testo.toLowerCase()} <b>{euro(restaDi(c).v)}</b></span>
+                  <Barra quota={c.perc} />
+                  <span className="ana-sotto"><span>{euro(c.speso)} di {euro(c.limite)}</span> <span>{c.stato === 'attenzione' && 'quasi finito, '}{c.perc}%</span></span>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+/** Ultima riga di un elenco accorciato. */
+const Altre = ({ aperte, n, onClick }: { aperte: boolean; n: number; onClick(): void }) => (
+  <button className="ana-altre" aria-expanded={aperte} onClick={onClick}>{aperte ? 'Mostra meno' : `Mostra tutte (${n})`}<Icona nome="giu" dim={16} /></button>
+)
+
 export function Analisi() {
   const { dati } = useStore()
-  const { periodo, setPeriodo, setFiltro, vai } = useStato()
+  const { periodo, setPeriodo, setFiltro, vai, apriFoglio } = useStato()
   const [tutte, setTutte] = useState(false)
+  const [tutteSpese, setTutteSpese] = useState(false)
   const tuttiMov = dati.movimenti
   const g = oggi()
   const mese = g.slice(0, 7)
@@ -103,98 +143,117 @@ export function Analisi() {
   const ordineMetodo = (n: string) => (dati.impostazioni.metodi.indexOf(n) + 1 || Infinity)
   perMetodo.sort((x, y) => ordineMetodo(x.nome) - ordineMetodo(y.nome))
 
+  const top = topSpese(movs, 10)
+  const comePaghi = t.uscite > 0 && (
+    <section>
+      <header className="titolo-sezione"><h3>Come paghi</h3></header>
+      <div className="card ana-paghi"><BarraDivisa parti={perMetodo} /></div>
+    </section>
+  )
+  const note = [
+    prec && !conPrec && `Nessun dato per ${testoIntervallo(prec.da, prec.a, g)}: confronto non disponibile`,
+    conPrec && primo > prec.da && `Confronto parziale: i dati iniziano il ${testoIntervallo(primo, primo, g)}`,
+    futuri > 0 && `Compresi ${futuri === 1 ? 'un movimento' : `${futuri} movimenti`} con data futura`,
+    s && s.da > da && `Media e giorni contati dal ${testoIntervallo(s.da, s.da, g)}, primo giorno con dati`,
+    t.investimenti > 0 && `A parte: investimenti ${euro(t.investimenti)}`,
+    t.daDare > 0 && `A parte: da dare ${euro(t.daDare)}`,
+  ].filter((x) => typeof x === 'string')
+
   return (
     <>
-      <div className="chips" role="radiogroup" aria-label="Periodo">
-        {CHIP.map(([tipo, nome]) => (
-          <label key={tipo} className="chip"><input type="radio" name="ana-periodo" className="sr-only" checked={chip === tipo} onChange={() => scegli(tipo)} /><span>{nome}</span></label>
-        ))}
-      </div>
+      <Pillole scelta={chip} onScegli={scegli} />
       {periodo.tipo === 'personalizzato' && (
-        <div className="card form">
+        <div className="card ana-date">
           <CampoData nome="Dal" valore={da} onCambia={(v) => setPeriodo({ ...periodo, da: v })} />
           <CampoData nome="Al" valore={a} onCambia={(v) => setPeriodo({ ...periodo, a: v })} />
           {invertite && <p className="err" role="alert">La data finale viene prima di quella iniziale.</p>}
         </div>
       )}
       {!invertite && (
-        <div className="frecce ana-frecce">
-          {indietro && <button className="icona" aria-label="Periodo precedente" aria-disabled={!puoIndietro} onClick={() => puoIndietro && setPeriodo(indietro)}><Icona nome="sinistra" /></button>}
+        <div className="ana-frecce">
           <h2 aria-live="polite">{nomePeriodo}</h2>
+          {indietro && <button className="icona" aria-label="Periodo precedente" aria-disabled={!puoIndietro} onClick={() => puoIndietro && setPeriodo(indietro)}><Icona nome="sinistra" /></button>}
           {avanti && <button className="icona" aria-label="Periodo successivo" aria-disabled={!puoAvanti} onClick={() => puoAvanti && setPeriodo(avanti)}><Icona nome="destra" /></button>}
         </div>
       )}
 
       {!invertite && !movs.length && <Vuoto nome={nomePeriodo} />}
 
-      {movs.length > 0 && (
-        <section className="card" aria-label="Riepilogo">
-          <div className="ana-numeri">
-            <Numero nome="Uscite" valore={t.uscite} cls="out" v={tx && variazione(tp.uscite, tx.uscite)} />
-            <Numero nome="Entrate" valore={t.entrate} cls="in" v={tx && tp.entrate + tx.entrate > 0 && variazione(tp.entrate, tx.entrate)} />
-            <Numero nome="Saldo" valore={t.saldo} v={tx && { ...variazione(tp.saldo, tx.saldo), perc: null }} />
-          </div>
-          {prec && (
-            <p className="sub">
-              {conPrec ? `Uscite ${testoConfronto(variazione(tp.uscite, tx!.uscite), nomeConfronto(periodo, prec, g))}` : `Nessun dato per ${testoIntervallo(prec.da, prec.a, g)}: confronto non disponibile`}
-              {conPrec && primo > prec.da && `, ma i dati iniziano il ${testoIntervallo(primo, primo, g)}`}
-            </p>
+      <div className="affiancati">
+        {movs.length > 0 && (
+          <section className="card-eroe ana-eroe" aria-label="Riepilogo">
+            <p><small>Uscite</small> <b className="num-eroe">{euro(t.uscite)}</b></p>
+            {tx && <p className="ana-confronto"><span className="pill">{testoVariazione(variazione(tp.uscite, tx.uscite))}</span> <small>vs {nomeConfronto(periodo, prec!, g)}</small></p>}
+            {t.uscite > 0 && <Andamento periodo={periodo} da={da} a={a} oggi={g} />}
+            <div className="ana-secondari">
+              <span><small>Entrate</small> <b>{euro(t.entrate)}</b></span> <span><small>Saldo</small> <b>{euro(t.saldo)}</b></span>
+            </div>
+          </section>
+        )}
+        <div>
+          {movs.length > 0 && (s || note.length > 0) && (
+            <section className="card ana-ritmo" aria-label="Ritmo di spesa">
+              {s && (
+                <dl>
+                  <div><dt>Media al giorno</dt><dd>{euro(s.media)}</dd></div>
+                  <div><dt>Giorni senza spese</dt><dd>{s.aZero} <small>su {s.giorni}</small></dd></div>
+                  {!!stima && <div><dt>Stima di fine mese</dt><dd>{euro(Math.round(stima / 100) * 100).replace(',00', '')}</dd></div>}
+                </dl>
+              )}
+              {note.map((n) => <p key={n}>{n}</p>)}
+            </section>
           )}
-          {futuri > 0 && <p className="sub">Compresi {futuri === 1 ? 'un movimento' : `${futuri} movimenti`} con data futura</p>}
-          {(t.investimenti > 0 || t.daDare > 0) && <p className="sub">A parte: {[t.investimenti > 0 && `investimenti ${euro(t.investimenti)}`, t.daDare > 0 && `da dare ${euro(t.daDare)}`].filter(Boolean).join(' · ')}</p>}
-          {s && (
-            <dl className="ana-dati">
-              <div><dt>Media al giorno</dt><dd>{euro(s.media)}</dd></div>
-              <div><dt>Giorni senza spese</dt><dd>{s.aZero} su {s.giorni}</dd></div>
-              {!!stima && <div><dt>Stima di fine mese</dt><dd>circa {euro(Math.round(stima / 100) * 100)}</dd></div>}
-            </dl>
-          )}
-          {s && s.da > da && <p className="sub">Media e giorni contati dal {testoIntervallo(s.da, s.da, g)}, primo giorno con dati</p>}
-        </section>
-      )}
-
-      {budget && (budget.totale || budget.categorie.length > 0 ? (
-        <section className="card">
-          <h3>Budget di {nomePeriodo}</h3>
-          {budget.totale && <VoceDiBudget nome="Totale" b={budget.totale} />}
-          {budget.totale && meseScelto === mese && budget.totale.quotaGiorno > 0 && <p className="ana-quota">Puoi ancora spendere <b>{euro(budget.totale.quotaGiorno)}</b> al giorno</p>}
-          {budget.categorie.map((c) => <VoceDiBudget key={c.categoria} nome={`${stileCategoria(c.categoria).emoji} ${c.categoria}`} b={c} />)}
-        </section>
-      ) : (
-        <button className="link" onClick={() => vai('Impostazioni')}>Imposta un budget</button>
-      ))}
+          {budget && (budget.totale || budget.categorie.length > 0 ? (
+            <Budget nome={nomePeriodo} budget={budget} inCorso={meseScelto === mese} />
+          ) : (
+            <button className="card ana-invito" onClick={() => vai('Impostazioni')}><span className="tondo"><Icona nome="obiettivo" dim={20} /></span><span>Imposta un budget</span><Icona nome="destra" dim={18} /></button>
+          ))}
+          {!budget && comePaghi}
+        </div>
+      </div>
 
       {movs.length > 0 && t.uscite === 0 && <p className="vuoto">Nessuna spesa in questo periodo.</p>}
       {t.uscite > 0 && (
         <div className="affiancati">
-          <div>
-            <section className="card">
-              <h3>Dove vanno i soldi</h3>
-              <ul className="ana-elenco">
+          <section>
+            <header className="titolo-sezione"><h3>Dove vanno i soldi</h3></header>
+            <div className="riquadro">
+              <ul className="lista">
                 {(tutte ? cat : cat.slice(0, PRIME)).map((c) => (
                   <li key={c.categoria}>
-                    <BarraVoce
-                      titolo={<><span aria-hidden="true">{stileCategoria(c.categoria).emoji}</span> {c.categoria}</>}
-                      valore={euro(c.totale)}
-                      quota={(c.totale / cat[0].totale) * 100}
-                      sotto={<><span>{percento(c.perc)} delle uscite</span>{c.v && <span>{testoVariazione(c.v)}</span>}<span className="sr-only">Vedi i movimenti</span></>}
-                      onClick={() => (setFiltro({ da, a, categoria: c.categoria }), vai('Movimenti'))}
-                    />
+                    <button className="riga" onClick={() => (setFiltro({ da, a, categoria: c.categoria }), vai('Movimenti'))}>
+                      <IconaCategoria nome={c.categoria} />
+                      <span className="riga-corpo">
+                        <span className="riga-testo">{c.categoria}</span> <b className="importo">−{euro(c.totale)}</b>
+                        <Barra quota={(c.totale / cat[0].totale) * 100} cls="colore-cat" style={coloreCategoria(c.categoria)} />
+                        <span className="ana-sotto"><span>{percento(c.perc)} delle uscite</span> {c.v && <span>{testoVariazione(c.v)}</span>}<span className="sr-only">Vedi i movimenti</span></span>
+                      </span>
+                    </button>
                   </li>
                 ))}
               </ul>
-              {cat.length > PRIME && <button className="link" aria-expanded={tutte} onClick={() => setTutte(!tutte)}>{tutte ? 'Mostra meno' : `Mostra tutte (${cat.length})`}</button>}
-            </section>
-            <section className="card">
-              <h3>Come paghi</h3>
-              <BarraDivisa parti={perMetodo} />
-            </section>
-          </div>
+              {cat.length > PRIME && <Altre aperte={tutte} n={cat.length} onClick={() => setTutte(!tutte)} />}
+            </div>
+          </section>
           <div>
-            <Andamento periodo={periodo} da={da} a={a} oggi={g} />
+            {budget && comePaghi}
             <section>
-              <h3>Le 10 spese più alte</h3>
-              <ListaMovimenti movs={topSpese(movs, 10)} mostraData />
+              <header className="titolo-sezione"><h3>{top.length > 1 ? `Le ${top.length} spese più alte` : 'La spesa più alta'}</h3></header>
+              <div className="riquadro">
+                <ul className="lista">
+                  {(tutteSpese ? top : top.slice(0, PRIME_SPESE)).map((m) => (
+                    <li key={m.id}>
+                      <button className="riga" aria-haspopup="dialog" onClick={() => apriFoglio(m)}>
+                        <IconaCategoria nome={m.categoria} />
+                        <span className="riga-corpo">
+                          <span className="riga-testo">{m.nota || m.categoria} <small>{[dataBreve(m.data), m.nota && m.categoria].filter(Boolean).join(' · ')}</small></span> <b className="importo">−{euro(m.importo)}</b>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {top.length > PRIME_SPESE && <Altre aperte={tutteSpese} n={top.length} onClick={() => setTutteSpese(!tutteSpese)} />}
+              </div>
             </section>
           </div>
         </div>
@@ -210,14 +269,18 @@ function Vuoto({ nome }: { nome: string }) {
   const ultimo = dati.movimenti.reduce((r, m) => (m.data > r ? m.data : r), '')
   if (!ultimo)
     return (
-      <div className="card vuoto">
-        <p>Ancora nessun movimento.</p>
+      <div className="card stato-vuoto">
+        <Portafoglio />
+        <p><b>Ancora nessun movimento</b></p>
+        <p>Dopo le prime spese qui vedi dove vanno i soldi.</p>
         <button onClick={() => apriFoglio()}>Aggiungi il primo</button>
       </div>
     )
   return (
-    <div className="card vuoto">
-      <p>Nessun movimento: {nome}.</p>
+    <div className="card stato-vuoto">
+      <Portafoglio />
+      <p><b>Nessun movimento</b></p>
+      <p>Periodo scelto: {nome}.</p>
       <button className="sec" onClick={() => setPeriodo({ ...periodo, tipo: 'mese', mese: ultimo.slice(0, 7) })}>Vai a {testoIntervallo(`${ultimo.slice(0, 7)}-01`, intervallo({ ...periodo, tipo: 'mese', mese: ultimo.slice(0, 7) }, ultimo, []).a, oggi())}</button>
     </div>
   )
@@ -234,9 +297,9 @@ function Andamento({ periodo, da, a, oggi: g }: { periodo: Periodo; da: string; 
     const mesi = uscitePerMese(movimenti, da > primo ? da : primo, ultimo)
     const perAnno = mesi[0].chiave.length === 4
     return (
-      <section className="card">
+      <section className="ana-mesi">
         <h3>Uscite per {perAnno ? 'anno' : 'mese'}</h3>
-        <Barre righe={mesi.map((m) => ({ label: perAnno ? m.chiave : maiuscola(meseBreve(m.chiave, g)), valori: [{ v: m.uscite, cls: 'b-out' }], testo: euro(m.uscite) }))} />
+        <Barre righe={mesi.map((m) => ({ label: perAnno ? m.chiave : maiuscola(meseBreve(m.chiave, g)), valori: [{ v: m.uscite, cls: g.startsWith(m.chiave) ? 'ana-corrente' : 'b-out' }], testo: euro(m.uscite) }))} />
       </section>
     )
   }
@@ -248,7 +311,7 @@ function Andamento({ periodo, da, a, oggi: g }: { periodo: Periodo; da: string; 
   const nomePrima = prec && maiuscola(testoIntervallo(prec.da, prec.fine, g))
   const giorni = Array.from({ length: lungo }, (_, i) => (eMese ? String(i + 1) : testoIntervallo(addGiorni(da, i), addGiorni(da, i), g)))
   return (
-    <section className="card">
+    <section>
       <h3>Spesa accumulata giorno per giorno</h3>
       <LineaCumulata
         giorni={giorni}

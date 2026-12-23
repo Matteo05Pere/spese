@@ -30,9 +30,10 @@ export function MovForm({ v, modifica, proposta, errore, onCambia, onInvio }: Pr
   const altro = v.tipo !== 'uscita' && v.tipo !== 'entrata'
   return (
     <form id={ID_FORM} className="oggi-form" onSubmit={onInvio} noValidate>
-      <label className="oggi-importo">Importo (€)
+      <label className="importo-eroe"><span className="sr-only">Importo in euro</span>
         <input id="mov-importo" {...(!modifica && { 'data-autofocus': true })} inputMode="decimal" enterKeyHint="done" autoComplete="off" placeholder="0,00" value={v.importo}
           onFocus={(e) => e.target.select()} onChange={(e) => onCambia({ importo: e.target.value })} {...invalido('importo')} />
+        <span aria-hidden="true">€</span>
       </label>
       {errore && <p id="mov-err" className="err" role="alert">{errore.testo}</p>}
       <Segmenti<Tipo | 'altro'> etichetta="Tipo" valori={[['uscita', 'Uscita'], ['entrata', 'Entrata'], ['altro', 'Altro tipo']]} valore={altro ? 'altro' : v.tipo}

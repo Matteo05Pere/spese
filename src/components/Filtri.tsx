@@ -1,9 +1,9 @@
 import { useId, type ReactNode } from 'react'
 import { intervallo, type TipoPeriodo } from '../analisi'
 import { categorieDi, type Filtro } from '../calc'
-import { stileCategoria } from '../categorie-stile'
 import { MESI, oggi } from '../date'
 import { dataBreve } from '../format'
+import { IconaCategoria } from './IconaCategoria'
 import { useStore } from '../store'
 import { TIPI, TIPO_LABEL, type Tipo } from '../types'
 
@@ -65,12 +65,12 @@ export function conCategoria(f: Filtro, c: string): Filtro {
   return { ...f, categoria: undefined, categorie: poi.length ? poi : undefined }
 }
 
-function Gruppo({ titolo, children }: { titolo: string; children: ReactNode }) {
+function Gruppo({ titolo, classe = '', children }: { titolo: string; classe?: string; children: ReactNode }) {
   const id = useId()
   return (
     <div role="group" aria-labelledby={id}>
       <h3 id={id}>{titolo}</h3>
-      <div className="chips">{children}</div>
+      <div className={`chips ${classe}`}>{children}</div>
     </div>
   )
 }
@@ -92,7 +92,7 @@ export function Filtri({ filtro: f, onCambia }: { filtro: Filtro; onCambia: (f: 
   )
   return (
     <div className="card mov-filtri">
-      <Gruppo titolo="Periodo">
+      <Gruppo titolo="Periodo" classe="mov-periodi">
         {PERIODI.map(([p, testo]) => (
           <button key={p} type="button" className="chip" aria-pressed={periodo === p} onClick={() => onCambia({ ...f, ...datePeriodo(p, o) })}>{testo}</button>
         ))}
@@ -108,7 +108,7 @@ export function Filtri({ filtro: f, onCambia }: { filtro: Filtro; onCambia: (f: 
         {data('a', 'Al')}
       </div>
       {invertite && <p id={idErr} className="err" role="alert">La data “Dal” è dopo “Al”: correggi una delle due.</p>}
-      <Gruppo titolo="Categorie (anche più di una)">{categorie.map((c) => chip(c.nome, scelte.includes(c.nome), conCategoria(f, c.nome), <><i aria-hidden="true">{stileCategoria(c.nome).emoji}</i>{c.nome}</>))}</Gruppo>
+      <Gruppo titolo="Categorie, anche più di una" classe="mov-categorie">{categorie.map((c) => chip(c.nome, scelte.includes(c.nome), conCategoria(f, c.nome), <><IconaCategoria nome={c.nome} />{c.nome}</>))}</Gruppo>
       <Gruppo titolo="Metodo">{metodi.map((m) => chip(m, f.metodo === m, { ...f, metodo: f.metodo === m ? undefined : m }))}</Gruppo>
       <Gruppo titolo="Tipo">
         {TIPI.map((t) => chip(t, f.tipo === t, { ...f, tipo: f.tipo === t ? undefined : t, aperti: undefined }, TIPO_LABEL[t]))}

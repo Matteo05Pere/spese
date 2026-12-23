@@ -1,14 +1,19 @@
 import type { Totali } from '../calc'
 import { euro } from '../format'
 
-/** Totali compatti: gli importi a zero non si mostrano, e il saldo solo se ci sono sia entrate sia uscite. */
-export function RiquadroTotali({ t, titolo }: { t: Totali; titolo?: string }) {
+/** Il dettaglio dei totali: per metodo, investimenti, "da dare". */
+export function partiTotali(t: Totali): string[] {
   const metodi = Object.entries(t.perMetodo).filter(([, v]) => v.entrate || v.uscite)
-  const parti = [
+  return [
     ...metodi.map(([m, v]) => `${m}: ${[v.entrate && `+${euro(v.entrate)}`, v.uscite && `−${euro(v.uscite)}`].filter(Boolean).join(' / ')}`),
     t.investimenti > 0 && `Investimenti: ${euro(t.investimenti)}`,
     t.daDare > 0 && `Da dare: ${euro(t.daDare)}`,
   ].filter((x) => typeof x === 'string')
+}
+
+/** Totali compatti: gli importi a zero non si mostrano, e il saldo solo se ci sono sia entrate sia uscite. */
+export function RiquadroTotali({ t, titolo }: { t: Totali; titolo?: string }) {
+  const parti = partiTotali(t)
   return (
     <section className="card">
       {titolo && <h3>{titolo}</h3>}

@@ -10,10 +10,10 @@ export function RigaMovimento({ m, mostraData }: { m: Movimento; mostraData?: bo
   const tipo = saldato ? 'Saldato' : m.tipo !== 'uscita' && m.tipo !== 'entrata' && TIPO_LABEL[m.tipo]
   return (
     <li>
-      <button type="button" className={`oggi-riga${saldato ? ' saldato' : ''}`} aria-haspopup="dialog" onClick={() => apriFoglio(m)}>
+      <button type="button" className={`riga${saldato ? ' saldato' : ''}`} aria-haspopup="dialog" onClick={() => apriFoglio(m)}>
         <IconaCategoria nome={m.categoria} />
-        <span className="oggi-corpo">
-          <span className="oggi-testo">
+        <span className="riga-corpo">
+          <span className="riga-testo">
             {m.nota || m.categoria}{' '}
             <small>{[mostraData && dataBreve(m.data), m.nota && m.categoria, m.metodo, tipo].filter(Boolean).join(' · ')}</small>
           </span>{' '}

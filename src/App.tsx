@@ -1,14 +1,15 @@
 import { useEffect, useRef } from 'react'
 import { FoglioMovimento } from './components/FoglioMovimento'
-import { Icona, type NomeIcona } from './components/Icone'
+import { Icona, Marchio, type NomeIcona } from './components/Icone'
 import { oggi } from './date'
 import { fuocoTitolo } from './fuoco'
+import { saluto } from './oggi'
 import { serveBackup } from './promemoria'
 import { Analisi } from './screens/Analisi'
 import { Calendario } from './screens/Calendario'
 import { Impostazioni } from './screens/Impostazioni'
 import { Movimenti } from './screens/Movimenti'
-import { Oggi } from './screens/Oggi'
+import { FrecceGiorno, Oggi } from './screens/Oggi'
 import { useStato, type Sezione } from './stato'
 import { useStore } from './store'
 
@@ -44,14 +45,16 @@ export default function App() {
   return (
     <div className="app">
       <main>
-        <Testata titolo={titolo} notifica={serveBackup(dati)} attiva={sezione === 'Impostazioni'} onImpostazioni={() => vai('Impostazioni')} />
+        <Testata titolo={titolo} notifica={serveBackup(dati)} attiva={sezione === 'Impostazioni'} onImpostazioni={() => vai('Impostazioni')}
+          saluto={sezione === 'Oggi' ? saluto(giorno, oggi(), new Date().getHours()) : undefined} />
         {errore && <p className="err err-app" role="alert">{errore}</p>}
         <Schermata />
       </main>
-      {sezione !== 'Impostazioni' && <button className={`fab${sezione === 'Analisi' ? ' fab-pc' : ''}`} aria-label="Nuovo movimento" onClick={() => apriFoglio()}><Icona nome="piu" dim={28} /><span>Nuovo</span></button>}
+      <button className="fab btn-principale" aria-label="Nuovo movimento" onClick={() => apriFoglio()}><Icona nome="piu" dim={28} /><span>Nuovo</span></button>
       <nav className="barra" aria-label="Sezioni">
+        <p className="marchio" aria-hidden="true"><Marchio />Spese</p>
         {VOCI.map(([s, icona]) => (
-          <button key={s} aria-current={s === sezione ? 'page' : undefined} onClick={() => tocca(s)}><Icona nome={icona} /><span>{s}</span></button>
+          <button key={s} aria-current={s === sezione ? 'page' : undefined} onClick={() => tocca(s)}><Icona nome={icona} dim={26} piena={s === sezione} /><span>{s}</span></button>
         ))}
       </nav>
       <FoglioMovimento aperto={!!foglio} iniziale={foglio ?? {}} onClose={chiudiFoglio} />
@@ -59,10 +62,12 @@ export default function App() {
   )
 }
 
-function Testata({ titolo, notifica, attiva, onImpostazioni }: { titolo: string; notifica: boolean; attiva: boolean; onImpostazioni: () => void }) {
+/** In Oggi il titolo grande è la data, disegnata dalla schermata: qui restano il saluto e le frecce del giorno. */
+function Testata({ titolo, saluto, notifica, attiva, onImpostazioni }: { titolo: string; saluto?: string; notifica: boolean; attiva: boolean; onImpostazioni: () => void }) {
   return (
     <header className="testata">
-      <h1 tabIndex={-1}>{titolo}</h1>
+      <h1 tabIndex={-1} className={saluto && 'saluto'}>{saluto ?? titolo}</h1>
+      {saluto && <FrecceGiorno />}
       <button className="icona" aria-label={notifica ? 'Impostazioni, backup da fare' : 'Impostazioni'} aria-current={attiva ? 'page' : undefined} onClick={onImpostazioni}>
         <Icona nome="impostazioni" />
         {notifica && <span className="punto" />}
