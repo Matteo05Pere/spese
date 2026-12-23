@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'reac
 import { oggi } from '../date'
 import { euro } from '../format'
 import { campiLavoro, conLavoro, daFoglio, importoDaOre, importoTesto, propostaIniziale, testoAvviso, testoSalvata, validaFoglio, type ErroreFoglio, type CampiLavoro, type ValoriFoglio } from '../oggi'
-import { annullaPagato, CATEGORIA_LAVORO, pagato, ultimoLavoro } from '../lavoro'
+import { annullaPagato, CATEGORIA_LAVORO, eLavoro, pagato, ultimoLavoro } from '../lavoro'
 import { proponiCategoria } from '../parse'
 import { useStato } from '../stato'
 import { uid, useStore } from '../store'
@@ -19,7 +19,7 @@ export function FoglioMovimento({ aperto, iniziale, onClose }: { aperto: boolean
 
 function Foglio({ iniziale, onClose }: { iniziale: Partial<Movimento>; onClose: () => void }) {
   const { dati, salva, elimina, trasforma } = useStore()
-  const { sezione, giorno, setGiorno, vai, apriFoglio } = useStato()
+  const { sezione, vistaMov, giorno, setGiorno, vai, apriFoglio } = useStato()
   const { mostra } = useToast()
   const { metodi, categorie } = dati.impostazioni
   const modifica = !!iniziale.id
@@ -91,7 +91,8 @@ function Foglio({ iniziale, onClose }: { iniziale: Partial<Movimento>; onClose: 
     setErr(errore)
     if (errore) return document.getElementById(`mov-${errore.campo}`)?.focus()
     const m = daFoglio(iniziale, v, iniziale.id ?? uid())
-    const visibile = sezione === 'Oggi' ? m.data === giorno : modifica
+    const inLavoro = sezione === 'Movimenti' && vistaMov === 'lavoro' && eLavoro(m)
+    const visibile = sezione === 'Oggi' ? m.data === giorno : modifica || inLavoro
     void esegui(() => salva(m), 'Salvataggio non riuscito: riprova.', () =>
       mostra({ testo: testoAvviso(testoSalvata(modifica, visibile, m.data), m, dati.movimenti, dati.impostazioni, oggi()), azione: visibile ? undefined : { etichetta: 'Vedi', onClick: () => (setGiorno(m.data), vai('Oggi')) } }))
   }
