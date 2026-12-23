@@ -80,7 +80,7 @@ function Foglio({ iniziale, onClose }: { iniziale: Partial<Movimento>; onClose: 
       piede={<>
         {modifica && <button type="button" className="sec oggi-elimina" onClick={togli}>Elimina</button>}
         {modifica && <button type="button" className="sec" onClick={duplica}>Duplica</button>}
-        <button type="submit" form={ID_FORM}>Salva</button>
+        <button type="submit" className="btn-principale" form={ID_FORM}>Salva</button>
       </>}>
       <MovForm v={v} modifica={modifica} proposta={proposta !== 'Altro'} errore={err} onCambia={(x) => (setErr(null), setF((p) => ({ ...p, ...x })))} onInvio={invia} />
     </Sheet>

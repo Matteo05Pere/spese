@@ -1,7 +1,7 @@
 import { intervallo, testoIntervallo } from './analisi'
-import { statoBudget } from './budget'
-import { filtra, totali } from './calc'
-import { dataValida } from './date'
+import { statoBudget, type VoceBudget } from './budget'
+import { filtra, perGiorno, totali } from './calc'
+import { addGiorni, dataValida, giorniTra, nomeGiorno } from './date'
 import { dataBreve, euro } from './format'
 import { aCentesimiModulo } from './money'
 import type { Impostazioni, Movimento, Tipo } from './types'
@@ -27,6 +27,32 @@ export function speseCorrenti(movs: Movimento[], oggi: string) {
   const uscite = (tipo: 'settimana' | 'mese') => totali(filtra(movs, intervallo({ ...base, tipo }, oggi, movs))).uscite
   return { settimana: uscite('settimana'), mese: uscite('mese') }
 }
+
+/** Le uscite dei 7 giorni che finiscono con `giorno`, dal più vecchio. `quota` = altezza della barra, 0–100 rispetto al giorno più caro. */
+export function ultimiSette(movs: Movimento[], giorno: string) {
+  const giorni = Array.from({ length: 7 }, (_, i) => addGiorni(giorno, i - 6))
+  const uscite = giorni.map((g) => totali(movs.filter((m) => m.data === g)).uscite)
+  const max = Math.max(1, ...uscite)
+  return giorni.map((data, i) => ({ data, lettera: nomeGiorno(data)[0].toUpperCase(), uscite: uscite[i], quota: Math.round((uscite[i] / max) * 100) }))
+}
+
+/** I movimenti degli ultimi `n` giorni con movimenti prima di `giorno`. */
+export function giorniPrima(movs: Movimento[], giorno: string, n = 3): Movimento[] {
+  const giorni = perGiorno(movs.filter((m) => m.data < giorno))
+  return Object.keys(giorni).sort().slice(-n).flatMap((g) => giorni[g])
+}
+
+/** Riga sopra la data: un saluto se è oggi, altrimenti quanto è lontano il giorno. */
+export function saluto(giorno: string, oggi: string, ora: number): string {
+  if (giorno === oggi) return ora < 5 ? 'Buonanotte' : ora < 13 ? 'Buongiorno' : ora < 18 ? 'Buon pomeriggio' : 'Buonasera'
+  const n = giorniTra(oggi, giorno) - 1
+  if (Math.abs(n) === 1) return n > 0 ? 'Domani' : 'Ieri'
+  return n > 0 ? `Fra ${n} giorni` : `${-n} giorni fa`
+}
+
+/** Quanto resta del budget del mese. A mese finito non "resta" più niente: è avanzato. */
+export const testoBudget = ({ limite, speso }: Pick<VoceBudget, 'limite' | 'speso'>, finito: boolean) =>
+  speso > limite ? `Budget superato di ${euro(speso - limite)}` : `${finito ? 'Avanzati' : 'Restano'} ${euro(limite - speso)}`
 
 /** "del 6 dic" ma "dell’8 dic"; "al 90%" ma "all’85%". */
 const conArticolo = (prep: 'del' | 'al', x: string) => (/^(8|11?\b)/.test(x) ? `${prep}l’${x}` : `${prep} ${x}`)

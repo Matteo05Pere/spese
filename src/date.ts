@@ -22,6 +22,8 @@ export const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno
 export const MESI_BREVI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic']
 const GIORNI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato']
 export const nomeGiorno = (s: string) => GIORNI[parseData(s).getDay()]
+/** "mercoledì 23 dicembre"; con l'anno solo se diverso da quello di `rif`. */
+export const dataTitolo = (s: string, rif = oggi()) => dataLunga(s).replace(` ${rif.slice(0, 4)}`, '')
 export const dataLunga = (s: string) => {
   const d = parseData(s)
   return `${nomeGiorno(s)} ${d.getDate()} ${MESI[d.getMonth()]} ${d.getFullYear()}`

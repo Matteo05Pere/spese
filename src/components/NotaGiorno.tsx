@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { leggiBozza, scriviBozza } from '../bozze'
 import { useStore } from '../store'
+import { Icona } from './Icone'
 import { useToast } from './Toast'
 
 /** Va usata con key={giorno}: ogni giorno ha il suo testo. */
@@ -63,8 +64,13 @@ export function NotaGiorno({ giorno }: { giorno: string }) {
     }
   }, [])
   return (
-    <label className="card oggi-nota">Nota del giorno
-      <textarea rows={1} value={t} onChange={(e) => scrivi(e.target.value)} onBlur={salva} placeholder="Cosa hai fatto, a grandi linee…" />
-    </label>
+    <div className="card oggi-nota">
+      <div className="oggi-nota-testa">
+        <span className="tondo"><Icona nome="matita" dim={18} /></span>
+        <label htmlFor="nota-giorno">Nota del giorno</label>
+        {(t.trim() || inDb) && <span>{t.trim() === inDb ? 'Salvata' : 'Salvataggio…'}</span>}
+      </div>
+      <textarea id="nota-giorno" rows={1} value={t} onChange={(e) => scrivi(e.target.value)} onBlur={salva} placeholder="Cosa hai fatto, a grandi linee…" />
+    </div>
   )
 }

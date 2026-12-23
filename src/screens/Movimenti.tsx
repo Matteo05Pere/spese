@@ -2,7 +2,7 @@ import { startTransition, useMemo, useRef, useState } from 'react'
 import { toCsv } from '../backup'
 import { cercatore, filtra, norm, paroleCercate, totali, type Filtro } from '../calc'
 import { dateInvertite, Filtri, filtriAttivi } from '../components/Filtri'
-import { Icona } from '../components/Icone'
+import { Icona, Portafoglio } from '../components/Icone'
 import { ListaMovimenti } from '../components/ListaMovimenti'
 import { RiquadroTotali } from '../components/RiquadroTotali'
 import { useToast } from '../components/Toast'
@@ -91,47 +91,53 @@ export function Movimenti() {
 
   if (!dati.movimenti.length && !Object.keys(dati.note).length)
     return (
-      <div className="card mov-vuoto">
-        <p>Ancora nessun movimento. Qui potrai cercare e filtrare tutte le tue spese.</p>
+      <div className="stato-vuoto">
+        <Portafoglio />
+        <p><b>Ancora nessun movimento</b></p>
+        <p>Qui potrai cercare e filtrare tutte le tue spese.</p>
         <button onClick={() => apriFoglio()}>Aggiungi il primo</button>
       </div>
     )
   return (
-    <div className="colonne filtri-lato">
-      <div className="lato">
+    <div className="mov">
+      <div className="mov-cerca">
         <h2 className="sr-only">Ricerca e filtri</h2>
         <form className="mov-barra" role="search" onSubmit={(e) => (e.preventDefault(), risultati.current?.focus({ preventScroll: true }))}>
+          <Icona nome="cerca" dim={22} />
           <input type="search" enterKeyHint="search" aria-label="Cerca" placeholder="Nota, categoria o diario" value={testo} onChange={(e) => cerca(e.target.value)} />
-          <button ref={pulsante} type="button" className="sec mov-apri" aria-expanded={aperto} aria-controls="mov-pannello" onClick={() => setAperto(!aperto)}>
-            <Icona nome="filtri" dim={20} />Filtri{nelPannello > 0 && ` (${nelPannello})`}
-          </button>
         </form>
-        {attivi.length > 0 && (
-          <div className="chips mov-attivi" role="group" aria-label="Filtri attivi">
+        <div className={`mov-attivi${attivi.length ? '' : ' mov-soli'}`}>
+          <button ref={pulsante} type="button" className="sec mov-apri" aria-expanded={aperto} aria-controls="mov-pannello" onClick={() => setAperto(!aperto)}>
+            <Icona nome="filtri" dim={20} />Filtri{nelPannello > 0 && <> <span className="mov-badge">{nelPannello}</span></>}
+          </button>
+          {attivi.length > 0 && <div className="chips" role="group" aria-label="Filtri attivi">
             {attivi.map((x) => (
               <button key={x.testo} className="chip" aria-label={`Togli il filtro ${x.testo}`} onClick={() => togli(x.senza)}>{x.testo}<Icona nome="chiudi" dim={16} /></button>
             ))}
             <button className="link" onClick={() => togli({})}>Azzera</button>
-          </div>
-        )}
-        <div id="mov-pannello" className={aperto ? '' : 'mov-chiuso'}>
-          <Filtri filtro={corrente} onCambia={cambia} />
-          <button className="mov-vedi" onClick={() => (setAperto(false), pulsante.current?.focus())}>Vedi {quanti(res.length)}</button>
+          </div>}
         </div>
       </div>
-      <div>
+      <div id="mov-pannello" className={aperto ? '' : 'mov-chiuso'}>
+        <Filtri filtro={corrente} onCambia={cambia} />
+        <button className="mov-vedi" onClick={() => (setAperto(false), pulsante.current?.focus())}>Vedi {quanti(res.length)}</button>
+      </div>
+      {res.length > 0 && <div className="mov-riepilogo"><RiquadroTotali t={totali(res)} titolo={quanti(res.length)} /></div>}
+      <div className="mov-elenco">
         <h2 ref={risultati} tabIndex={-1} className="sr-only">Risultati</h2>
         <p className="sr-only" role="status">{quanti(res.length)}{diario.length > 0 && `, ${diario.length} nel diario`}</p>
-        {res.length > 0 && <RiquadroTotali t={totali(res)} titolo={quanti(res.length)} />}
         {diario.length > 0 && (
           <section aria-labelledby="mov-diario">
-            <h3 id="mov-diario">Nel diario ({diario.length})</h3>
-            <ul className="mov-diario">
+            <header className="titolo-sezione"><h3 id="mov-diario">Nel diario</h3><span>{diario.length === 1 ? '1 giorno' : `${diario.length} giorni`}</span></header>
+            <ul className="lista riquadro mov-diario">
               {diario.slice(0, note).map((g) => {
                 const [prima, trovato, dopo] = evidenzia(dati.note[g], filtro.testo ?? '')
                 return (
                   <li key={g}>
-                    <button onClick={() => (setGiorno(g), vai('Oggi'))}><small>{intestazioneGiorno(g)}</small><span>{prima}<mark>{trovato}</mark>{dopo}</span></button>
+                    <button className="riga" onClick={() => (setGiorno(g), vai('Oggi'))}>
+                      <span className="tondo"><Icona nome="matita" dim={18} /></span>
+                      <span className="riga-corpo"><span className="riga-testo"><small>{intestazioneGiorno(g)}</small> {prima}<mark>{trovato}</mark>{dopo}</span></span>
+                    </button>
                   </li>
                 )
               })}
@@ -141,13 +147,15 @@ export function Movimenti() {
         )}
         {res.length > 0 ? (
           <>
-            <button className="link mov-csv" onClick={esporta}>Esporta CSV</button>
             <ListaMovimenti movs={mostrati} gruppi />
             {restanti > 0 && <button className="sec mov-altri" onClick={altri}>Mostra altri giorni ({restanti})</button>}
+            <button className="link mov-csv" onClick={esporta}>Esporta {quanti(res.length)} in CSV</button>
           </>
         ) : (
-          <div className="card mov-vuoto">
-            <p>{dateInvertite(filtro) ? 'La data “Dal” è dopo “Al”: nessun giorno da mostrare.' : attivi.length ? 'Nessun movimento con questi filtri.' : 'Ancora nessun movimento.'}</p>
+          <div className="stato-vuoto">
+            <Portafoglio />
+            <p><b>{attivi.length ? 'Nessun movimento trovato' : 'Ancora nessun movimento'}</b></p>
+            {attivi.length > 0 && <p>{dateInvertite(filtro) ? 'La data “Dal” è dopo “Al”: correggine una.' : 'Cambia la ricerca o togli qualche filtro.'}</p>}
             {attivi.length > 0 && <button className="sec" onClick={() => togli({})}>Azzera filtri</button>}
           </div>
         )}

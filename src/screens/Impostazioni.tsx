@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { version } from '../../package.json'
 import { fromCsv, fromJson, stessoNome, toCsv, toJson, unisciCsv } from '../backup'
 import { scriviBozza, giorniConBozza } from '../bozze'
 import { aggiungiVoce, conBudget, eliminaVoce, nomiDi, rinominaVoce, type Voce as Chiave } from '../budget'
 import { IconaCategoria } from '../components/IconaCategoria'
-import { Icona } from '../components/Icone'
-import { Segmenti } from '../components/Segmenti'
+import { Icona, Marchio, type NomeIcona } from '../components/Icone'
 import { Sheet } from '../components/Sheet'
 import { useToast } from '../components/Toast'
 import { giorniTra, oggi } from '../date'
@@ -15,14 +14,13 @@ import { serveBackup, ultimoBackup } from '../promemoria'
 import { scarica } from '../scarica'
 import { useFoglioConVoce } from '../stato'
 import { useRinomina, useStore } from '../store'
-import { leggiTema, scegliTema, TEMI } from '../tema'
+import { leggiTema, scegliTema, TEMI, type Tema as NomeTema } from '../tema'
 import type { Dati, Movimento } from '../types'
 
 const quanti = (n: number, uno: string, tanti: string) => `${n} ${n === 1 ? uno : tanti}`
 
 export function Impostazioni() {
   const { impostazioni } = useStore().dati
-  const [tema, setTema] = useState(leggiTema)
   const b = impostazioni.budget
   const conLimite = Object.keys(b?.perCategoria ?? {}).filter((c) => nomiDi(impostazioni, 'categoria').includes(c)).length
   const statoBudget = [b?.totale && `${euro(b.totale)} al mese`, conLimite && quanti(conLimite, 'categoria', 'categorie')].filter(Boolean).join(' · ')
@@ -30,25 +28,61 @@ export function Impostazioni() {
     <div className="colonne">
       <div className="lato"><Backup /></div>
       <div>
-        <Sezione titolo="Budget" stato={statoBudget || 'Nessuno'}><FormBudget /></Sezione>
-        <Sezione titolo="Categorie" stato={String(impostazioni.categorie.length)}><Elenco k="categoria" /></Sezione>
-        <Sezione titolo="Metodi di pagamento" stato={String(impostazioni.metodi.length)}><Elenco k="metodo" /></Sezione>
-        <Sezione titolo="Tema" stato={TEMI.find(([t]) => t === tema)![1]}>
-          <Segmenti etichetta="Tema" valori={TEMI} valore={tema} onCambia={(t) => (scegliTema(t), setTema(t))} />
-          <p className="imp-testo">Automatico segue il tema del dispositivo. La scelta vale solo qui e non entra nel backup.</p>
-        </Sezione>
-        <Sezione titolo="Informazioni"><Informazioni /></Sezione>
+        <div className="riquadro imp-gruppo">
+          <Sezione icona="obiettivo" titolo="Budget" stato={statoBudget || 'Nessuno'}><FormBudget /></Sezione>
+          <Sezione icona="etichetta" titolo="Categorie" stato={String(impostazioni.categorie.length)}><Elenco k="categoria" /></Sezione>
+          <Sezione icona="carta" titolo="Metodi di pagamento" stato={String(impostazioni.metodi.length)}><Elenco k="metodo" /></Sezione>
+        </div>
+        <Tema />
+        <Informazioni />
       </div>
     </div>
   )
 }
 
-function Sezione({ titolo, stato, children }: { titolo: string; stato?: string; children: ReactNode }) {
+/** Riga di impostazione: si apre sul posto. Il contenuto resta montato, quindi ciò che si è scritto non si perde chiudendola. */
+function Sezione({ icona, titolo, stato, children }: { icona: NomeIcona; titolo: string; stato: string; children: ReactNode }) {
   return (
-    <details className="card imp-sez">
-      <summary><h2>{titolo}</h2>{stato && <span>{stato}</span>}<Icona nome="giu" dim={20} /></summary>
-      {children}
+    <details className="imp-sez">
+      <summary><span className="tondo"><Icona nome={icona} dim={20} /></span><span className="imp-riga"><h2>{titolo}</h2><span>{stato}</span><Icona nome="destra" dim={18} /></span></summary>
+      <div className="imp-dentro">{children}</div>
     </details>
+  )
+}
+
+// L'anteprima mostra i due temi insieme, qualunque sia quello attivo: per questo ha i colori scritti qui (pagina, scheda, righe) e non i token.
+const ANTEPRIMA = { chiaro: ['#f6f5f1', '#ffffff', '#c9c6bc'], scuro: ['#101514', '#28312f', '#5d6a66'] }
+function Pagina({ di }: { di: 'chiaro' | 'scuro' }) {
+  const [pagina, scheda, riga] = ANTEPRIMA[di]
+  return (
+    <>
+      <rect width="84" height="60" fill={pagina} />
+      <rect x="10" y="9" width="64" height="20" rx="6" fill="#0b6c60" /><path d="M17 19h20" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
+      <rect x="10" y="34" width="64" height="40" rx="6" fill={scheda} /><path d="M17 43h26M17 52h18M62 43h5M60 52h7" stroke={riga} strokeWidth="3" strokeLinecap="round" />
+    </>
+  )
+}
+
+function Tema() {
+  const [tema, setTema] = useState<NomeTema>(leggiTema)
+  const meta = useId()
+  return (
+    <section>
+      <header className="titolo-sezione"><h2>Tema</h2></header>
+      <div className="card imp-temi" role="radiogroup" aria-label="Tema">
+        {TEMI.map(([t, nome]) => (
+          <label key={t}>
+            <input type="radio" name="imp-tema" className="sr-only" checked={t === tema} onChange={() => (scegliTema(t), setTema(t))} />
+            <svg viewBox="0 0 84 60" aria-hidden="true">
+              <Pagina di={t === 'scuro' ? 'scuro' : 'chiaro'} />
+              {t === 'auto' && <><clipPath id={meta}><path d="M52 0H84V60H32z" /></clipPath><g clipPath={`url(#${meta})`}><Pagina di="scuro" /></g></>}
+            </svg>
+            <span>{nome}</span>
+          </label>
+        ))}
+      </div>
+      <p className="imp-testo imp-nota">Automatico segue il tema del dispositivo. La scelta vale solo qui e non entra nel backup.</p>
+    </section>
   )
 }
 
@@ -106,23 +140,19 @@ function Backup() {
   }
 
   return (
-    <section className="card">
-      <h2>Backup</h2>
-      <p className={serve ? 'imp-avviso' : 'imp-testo'}>
-        <b>Ultimo backup: {giorni === null ? 'mai' : giorni === 0 ? 'oggi' : giorni === 1 ? 'ieri' : `${giorni} giorni fa`}</b>
-        {serve && <> È il momento di farne uno: se perdi il telefono o svuoti il browser, i dati si perdono.</>}
-      </p>
-      <div className="imp-azioni">
-        <button type="button" onClick={() => esporta('json')}>Fai il backup completo</button>
-        <button type="button" className="sec" onClick={() => json.current!.click()}>Ripristina un backup</button>
+    <section aria-labelledby="imp-backup">
+      <div className="card-eroe imp-backup">
+        <h2 id="imp-backup">Ultimo backup</h2>
+        <p><b className="num-eroe">{giorni === null ? 'Mai' : giorni === 0 ? 'Oggi' : giorni === 1 ? 'Ieri' : `${giorni} giorni fa`}</b></p>
+        {serve && <p className="imp-avviso"><b>È il momento di farne uno.</b> Se perdi il telefono o svuoti il browser, i dati si perdono.</p>}
+        <div className="imp-azioni">
+          <button type="button" className="imp-esporta" onClick={() => esporta('json')}>Fai il backup</button>
+          <button type="button" onClick={() => json.current!.click()}>Ripristina</button>
+          <button type="button" onClick={() => esporta('csv')}>Esporta CSV</button>
+          <button type="button" onClick={() => csv.current!.click()}>Aggiungi CSV</button>
+        </div>
       </div>
-      <p className="imp-testo">Il backup (file JSON) contiene tutto. Ripristinarlo sostituisce i dati attuali.</p>
-      <h3>Excel e fogli di calcolo</h3>
-      <div className="imp-azioni">
-        <button type="button" className="sec" onClick={() => esporta('csv')}>Esporta CSV</button>
-        <button type="button" className="sec" onClick={() => csv.current!.click()}>Aggiungi da CSV</button>
-      </div>
-      <p className="imp-testo">Il CSV contiene solo i movimenti, senza diario, budget e "saldato": non sostituisce il backup.</p>
+      <p className="imp-testo imp-nota">Il backup (file JSON) contiene tutto; ripristinarlo sostituisce i dati attuali. Il CSV serve per Excel e contiene solo i movimenti, senza diario, budget e “saldato”: non sostituisce il backup.</p>
       <input ref={json} type="file" accept=".json,application/json" hidden aria-label="File di backup JSON" onChange={leggi(ripristina)} />
       <input ref={csv} type="file" accept=".csv,text/csv,text/comma-separated-values,application/vnd.ms-excel" hidden aria-label="File CSV" onChange={leggi(aggiungiCsv)} />
     </section>
@@ -163,7 +193,7 @@ function FormBudget() {
   return (
     <form ref={form} onSubmit={salva} noValidate>
       <p className="imp-testo">Quanto vuoi spendere al mese, in euro. Campo vuoto = nessun budget. Vale per tutti i mesi, anche quelli passati.</p>
-      <label className="imp-totale">Totale mensile (€){campo(TOTALE)}</label>
+      <label className="imp-totale"><span>Totale al mese (€)</span>{campo(TOTALE)}</label>
       <h3>Per categoria (€)</h3>
       <ul className="imp-budget">
         {chiavi.slice(1).map((k) => <li key={k}><label><IconaCategoria nome={k} /><span>{k}</span>{campo(k)}</label></li>)}
@@ -210,15 +240,15 @@ function Elenco({ k }: { k: Chiave }) {
         {nomi.map((nome, i) => (
           <li key={nome}>
             <button type="button" onClick={() => apri(nome)}>
-              {k === 'categoria' && <IconaCategoria nome={nome} />}
+              {k === 'categoria' ? <IconaCategoria nome={nome} /> : <span className="tondo"><Icona nome={stessoNome(nome, 'Contanti') ? 'contanti' : 'carta'} dim={20} /></span>}
               <span>{nome}<small>{[k === 'categoria' && quanti(dati.impostazioni.categorie[i].parole.length, 'parola chiave', 'parole chiave'), quanti(usi(nome), 'movimento', 'movimenti')].filter(Boolean).join(' · ')}</small></span>
-              <Icona nome="destra" dim={20} />
+              <Icona nome="destra" dim={18} />
             </button>
           </li>
         ))}
       </ul>
       <form className="row" onSubmit={aggiungi}>
-        <input value={nuovo} onChange={(e) => (setNuovo(e.target.value), setDoppio(''))} aria-invalid={!!doppio || undefined} aria-describedby={doppio ? `err-nuovo-${k}` : undefined} placeholder={etichetta} aria-label={etichetta} autoComplete="off" /><button type="submit">Aggiungi</button>
+        <input value={nuovo} onChange={(e) => (setNuovo(e.target.value), setDoppio(''))} aria-invalid={!!doppio || undefined} aria-describedby={doppio ? `err-nuovo-${k}` : undefined} placeholder={etichetta} aria-label={etichetta} autoComplete="off" /><button type="submit" className="sec">Aggiungi</button>
       </form>
       {doppio && <p id={`err-nuovo-${k}`} className="err" role="alert">{doppio}</p>}
       {aperta !== null && <FoglioVoce k={k} nome={aperta} usi={usi(aperta)} onClose={chiudi} />}
@@ -310,14 +340,17 @@ function Informazioni() {
     navigator.storage?.persisted?.().then(setProtetti, () => {})
   }, [])
   return (
-    <>
-      <dl className="imp-info">
-        <div><dt>Versione</dt><dd>{version}</dd></div>
-        <div><dt>Movimenti</dt><dd>{dati.movimenti.length}</dd></div>
-        <div><dt>Giorni con una nota</dt><dd>{Object.keys(dati.note).length}</dd></div>
-        <div><dt>Memoria protetta</dt><dd>{protetti === undefined ? 'non si sa' : protetti ? 'sì' : 'no'}</dd></div>
-      </dl>
-      <p className="imp-testo">I dati stanno solo su questo dispositivo, in questo browser. {protetti ? 'Il browser non li cancella da solo, ma' : 'Se manca spazio il browser potrebbe cancellarli:'} fai un backup ogni tanto.</p>
-    </>
+    <section>
+      <header className="titolo-sezione"><h2>Informazioni</h2></header>
+      <div className="card imp-info">
+        <p className="imp-marchio"><Marchio /><span><b>Spese</b> <small>Versione {version}</small></span></p>
+        <dl>
+          <div><dt>Movimenti</dt><dd>{dati.movimenti.length}</dd></div>
+          <div><dt>Giorni con una nota</dt><dd>{Object.keys(dati.note).length}</dd></div>
+          <div><dt>Memoria protetta</dt><dd>{protetti === undefined ? 'non si sa' : protetti ? 'sì' : 'no'}</dd></div>
+        </dl>
+      </div>
+      <p className="imp-testo imp-nota">I dati stanno solo su questo dispositivo, in questo browser. {protetti ? 'Il browser non li cancella da solo, ma' : 'Se manca spazio il browser potrebbe cancellarli:'} fai un backup ogni tanto.</p>
+    </section>
   )
 }

@@ -6,6 +6,7 @@ import { importoAmbiguo, parseRapido } from '../parse'
 import { useStato } from '../stato'
 import { uid, useStore } from '../store'
 import { TIPO_LABEL } from '../types'
+import { Icona } from './Icone'
 import { IconaCategoria } from './IconaCategoria'
 import { useToast } from './Toast'
 
@@ -32,12 +33,13 @@ export function Rapido({ base }: { base: string }) {
     })
   }
   return (
-    <form className="card oggi-rapido" onSubmit={invia}>
+    <form className="oggi-rapido" onSubmit={invia}>
       <label htmlFor="rapido" className="sr-only">Inserimento rapido</label>
-      <div className="row">
+      <div className="rapido">
+        <Icona nome="lampo" dim={22} />
         <input id="rapido" value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setV('')}
-          placeholder="es. 1,5 caffè carta" autoComplete="off" autoCapitalize="none" enterKeyHint="done" aria-describedby="rapido-letto" />
-        <button type="submit" aria-disabled={!b}>Aggiungi</button>
+          placeholder="1,5 caffè carta" autoComplete="off" autoCapitalize="none" enterKeyHint="done" aria-describedby="rapido-letto" />
+        <button type="submit" aria-label="Aggiungi" aria-disabled={!b}><Icona nome="invia" /></button>
       </div>
       {/* sempre presente, anche vuoto: altrimenti l'anteprima spesso non viene annunciata */}
       <p id="rapido-letto" className="anteprima" aria-live="polite">

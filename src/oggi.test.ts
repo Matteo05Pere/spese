@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { daDareAperti, daFoglio, importoTesto, speseCorrenti, testoSalvata, validaFoglio, type ValoriFoglio } from './oggi'
+import { inizialeCategoria } from './categorie-stile'
+import { dataTitolo } from './date'
+import { daDareAperti, daFoglio, giorniPrima, importoTesto, saluto, speseCorrenti, testoBudget, testoSalvata, ultimiSette, validaFoglio, type ValoriFoglio } from './oggi'
 import { ordina } from './ordina'
 import type { Movimento } from './types'
 
@@ -58,3 +60,26 @@ it('testo dell’avviso', () => {
   expect(testoSalvata(false, false, '2026-12-21', '2026-12-22')).toBe('Aggiunta a lun 21 dic')
   expect(testoSalvata(true, false, '2025-12-21', '2026-12-22')).toBe('Spostata a dom 21 dic 2025')
 })
+
+describe('scheda in cima a Oggi', () => {
+  it('ultimi sette giorni: solo uscite, dal più vecchio, altezze sul giorno più caro', () => {
+    const s = ultimiSette([mv({ importo: 500 }), mv({ importo: 500 }), mv({ data: '2026-12-16', importo: 250 }), mv({ data: '2026-12-15', importo: 9999 }), mv({ tipo: 'entrata', importo: 9999 })], '2026-12-22')
+    expect(s.map((g) => g.lettera).join('')).toBe('MGVSDLM')
+    expect(s.map((g) => g.quota)).toEqual([25, 0, 0, 0, 0, 0, 100])
+    expect(s[6]).toMatchObject({ data: '2026-12-22', uscite: 1000 })
+    expect(ultimiSette([], '2026-03-01').map((g) => g.quota)).toEqual([0, 0, 0, 0, 0, 0, 0])
+  })
+  it('saluto oggi, distanza negli altri giorni', () => {
+    expect([2, 8, 13, 18].map((h) => saluto('2026-12-22', '2026-12-22', h))).toEqual(['Buonanotte', 'Buongiorno', 'Buon pomeriggio', 'Buonasera'])
+    expect(['2026-12-21', '2026-12-23', '2026-12-12', '2027-01-01'].map((g) => saluto(g, '2026-12-22', 9))).toEqual(['Ieri', 'Domani', '10 giorni fa', 'Fra 10 giorni'])
+  })
+  it('budget', () => {
+    const b = (speso: number, finito = false) => testoBudget({ limite: 1000, speso }, finito).replace(/\u00a0/g, ' ')
+    expect([b(400), b(1000), b(1250), b(400, true)]).toEqual(['Restano 6,00 €', 'Restano 0,00 €', 'Budget superato di 2,50 €', 'Avanzati 6,00 €'])
+  })
+  it('giorni prima: solo gli ultimi con movimenti, senza il giorno mostrato né il futuro', () =>
+    expect(giorniPrima(['2026-12-01', '2026-12-05', '2026-12-05', '2026-12-20', '2026-12-22', '2026-12-30'].map((data) => mv({ data })), '2026-12-22', 2).map((m) => m.data)).toEqual(['2026-12-05', '2026-12-05', '2026-12-20']))
+  it('data nel titolo', () => expect([dataTitolo('2026-12-23', '2026-12-22'), dataTitolo('2025-12-23', '2026-12-22')]).toEqual(['mercoledì 23 dicembre', 'martedì 23 dicembre 2025']))
+})
+
+it('iniziale delle categorie create dall’utente', () => expect(['palestra', '🐶 cane', '🐶', '', 'è mio'].map(inizialeCategoria)).toEqual(['P', 'C', '🐶', '?', 'È']))
