@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { Icona, Portafoglio } from '../components/Icone'
 import { RigaMovimento } from '../components/RigaMovimento'
 import { useToast } from '../components/Toast'
@@ -21,7 +21,11 @@ export function Lavoro() {
   const corrente = oggi().slice(0, 4)
   const anni = useMemo(() => anniLavoro(dati.movimenti, corrente), [dati.movimenti, corrente])
   const attesi = useMemo(() => daAvere(dati.movimenti), [dati.movimenti])
+  const ultimo = useRef(0)
   const incassa = async (m: Movimento, fuoco: boolean) => {
+    // la riga dopo sale sotto il dito: un doppio tocco non deve incassare anche quella
+    if (Date.now() - ultimo.current < 600) return
+    ultimo.current = Date.now()
     if (!fuoco) fuocoTitolo() // la riga sparisce
     if (!(await trasforma((d) => segnaPagato(d, m.id, oggi())))) return
     mostra({ testo: `Incassato oggi: ${euro(m.importo)}`, fuoco, azione: { etichetta: 'Annulla', onClick: () => void trasforma((d) => annullaPagato(d, m)) } })
@@ -86,7 +90,7 @@ function BloccoAnno({ a, aperto }: { a: Anno; aperto: boolean }) {
           )}
         </div>
         <div>
-          <h4>Mesi</h4>
+          {a.mesi.length > 0 && <h4>Mesi</h4>}
           {a.mesi.map((m) => {
             const testa = (
               <div className="lav-testa">

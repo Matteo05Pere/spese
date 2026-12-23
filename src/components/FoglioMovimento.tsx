@@ -130,7 +130,7 @@ function Foglio({ iniziale, onClose }: { iniziale: Partial<Movimento>; onClose: 
         {modifica && f.tipo === 'da_avere' && <button type="button" className="sec" onClick={incassa}>Pagato</button>}
         <button type="submit" className="btn-principale" form={ID_FORM}>Salva</button>
       </>}>
-      <MovForm v={v} modifica={modifica} proposta={proposta !== 'Altro'} errore={err} persi={persi} onCambiaLavoro={cambiaLavoro} onCambia={(x) => (setErr(null), setF((p) => ({ ...p, ...x })))} onInvio={invia} />
+      <MovForm v={{ ...v, lavoro: mostraLavoro ? f.lavoro : undefined }} modifica={modifica} proposta={proposta !== 'Altro'} errore={err} persi={persi} onCambiaLavoro={cambiaLavoro} onCambia={(x) => (setErr(null), setF((p) => ({ ...p, ...x })))} onInvio={invia} />
     </Sheet>
   )
 }

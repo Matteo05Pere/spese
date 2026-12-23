@@ -80,10 +80,11 @@ export function dataNuovo(sezione: Sezione, vista: VistaCalendario, giorno: stri
 }
 
 /** Che cosa mostra una voce di cronologia. Il giorno non c'è apposta: tornando indietro dopo mezzanotte si scriverebbe sul giorno vecchio. */
-export function daCronologia(x: any): { sezione: Sezione; calendario?: { vista: VistaCalendario; mese: string; anno: number } } {
+export function daCronologia(x: any): { sezione: Sezione; lavoro?: true; calendario?: { vista: VistaCalendario; mese: string; anno: number } } {
   const sezione = SEZIONI.find((s) => s === x?.sezione) ?? 'Oggi'
   const valido = sezione === 'Calendario' && (x.vista === 'mese' || x.vista === 'anno') && /^\d{4}-(0[1-9]|1[0-2])$/.test(x.mese) && Number.isInteger(x.anno)
-  return valido ? { sezione, calendario: { vista: x.vista, mese: x.mese, anno: x.anno } } : { sezione }
+  if (valido) return { sezione, calendario: { vista: x.vista, mese: x.mese, anno: x.anno } }
+  return sezione === 'Movimenti' && x.vistaMov === 'lavoro' ? { sezione, lavoro: true } : { sezione }
 }
 
 export function StatoProvider({ children }: { children: ReactNode }) {
@@ -93,7 +94,7 @@ export function StatoProvider({ children }: { children: ReactNode }) {
   const [mese, setMese] = useState(() => avvio.calendario?.mese ?? oggi().slice(0, 7))
   const [anno, setAnno] = useState(() => avvio.calendario?.anno ?? +oggi().slice(0, 4))
   const [vista, setVista] = useState<VistaCalendario>(avvio.calendario?.vista ?? 'mese')
-  const [vistaMov, setVistaMov] = useState<VistaMovimenti>('movimenti')
+  const [vistaMov, setVistaMov] = useState<VistaMovimenti>(avvio.lavoro ? 'lavoro' : 'movimenti')
   const { categorie } = useStore().dati.impostazioni
   const [filtro, impostaFiltro] = useState<Filtro>({})
   // chi imposta un filtro da un'altra schermata vuole vederne il risultato, non la vista Lavoro
@@ -126,8 +127,8 @@ export function StatoProvider({ children }: { children: ReactNode }) {
   // la voce corrente segue sempre ciò che si vede (anche il mese cambiato con le frecce); chi naviga aggiunge solo la voce nuova
   const conFoglio = !!foglio
   useEffect(() => {
-    history.replaceState({ sezione, ...(conFoglio && { foglio: true }), ...(sezione === 'Calendario' && { vista, mese, anno }) }, '')
-  }, [sezione, vista, mese, anno, conFoglio])
+    history.replaceState({ sezione, ...(conFoglio && { foglio: true }), ...(sezione === 'Calendario' && { vista, mese, anno }), ...(sezione === 'Movimenti' && { vistaMov }) }, '')
+  }, [sezione, vista, mese, anno, vistaMov, conFoglio])
 
   // PWA lasciata aperta oltre mezzanotte: "oggi" si aggiorna allo scoccare e al ritorno in primo piano (da sospesa i timer si fermano)
   const ultimoOggi = useRef(oggi())

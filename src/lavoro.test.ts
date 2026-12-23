@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { daCronologia } from './stato'
 import { fromCsv, fromJson, toCsv, toJson, unisciCsv } from './backup'
 import { filtra, totali } from './calc'
 import { annullaPagato, lavoroIniziale, segnaPagato, anniLavoro, daAvere, eLavoro, lavoroPulito, leggiOre, pagato, riepilogo, ultimoLavoro } from './lavoro'
@@ -175,4 +176,9 @@ describe('casi limite dai file', () => {
   it('CSV con “dal” dopo “al” rifiutato', () => {
     expect(() => fromCsv('data;importo;tipo;metodo;categoria;nota;lavoro;ore;paga;dal;al\n2026-01-01;1;entrata;Carta;Lavoro;;;;;2026-05-05;2026-01-01')).toThrow('lavoro')
   })
+})
+
+it('ricaricando si resta nella vista Lavoro', () => {
+  expect(daCronologia({ sezione: 'Movimenti', vistaMov: 'lavoro' })).toEqual({ sezione: 'Movimenti', lavoro: true })
+  expect(daCronologia({ sezione: 'Movimenti', vistaMov: 'movimenti' })).toEqual({ sezione: 'Movimenti' })
 })
