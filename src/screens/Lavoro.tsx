@@ -18,7 +18,8 @@ export function Lavoro() {
   const { dati, trasforma } = useStore()
   const { apriFoglio } = useStato()
   const { mostra } = useToast()
-  const anni = useMemo(() => anniLavoro(dati.movimenti, oggi().slice(0, 4)), [dati.movimenti])
+  const corrente = oggi().slice(0, 4)
+  const anni = useMemo(() => anniLavoro(dati.movimenti, corrente), [dati.movimenti, corrente])
   const attesi = useMemo(() => daAvere(dati.movimenti), [dati.movimenti])
   const incassa = async (m: Movimento, fuoco: boolean) => {
     if (!fuoco) fuocoTitolo() // la riga sparisce
@@ -45,7 +46,7 @@ export function Lavoro() {
           </ul>
         </section>
       )}
-      {anni.map((a) => <BloccoAnno key={a.anno} a={a} aperto={a.anno === oggi().slice(0, 4)} />)}
+      {anni.map((a) => <BloccoAnno key={a.anno} a={a} aperto={a.anno === corrente} />)}
     </div>
   )
 }

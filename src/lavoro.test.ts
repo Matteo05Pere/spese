@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fromCsv, fromJson, toCsv, toJson, unisciCsv } from './backup'
 import { filtra, totali } from './calc'
-import { annullaPagato, lavoroIniziale, pagaPerNome, segnaPagato, anniLavoro, daAvere, eLavoro, lavoroPulito, leggiOre, pagato, riepilogo, ultimoLavoro } from './lavoro'
+import { annullaPagato, lavoroIniziale, segnaPagato, anniLavoro, daAvere, eLavoro, lavoroPulito, leggiOre, pagato, riepilogo, ultimoLavoro } from './lavoro'
 import { campiLavoro, conLavoro, daFoglio, importoDaOre, propostaIniziale, validaFoglio, type ValoriFoglio } from './oggi'
 import { IMPOSTAZIONI_DEFAULT, type Dati, type Movimento } from './types'
 
@@ -158,9 +158,12 @@ describe('riproporre nome e paga', () => {
     expect(lavoroIniziale(l, { importo: 10000 })).toBeUndefined()
     expect(lavoroIniziale(l, l[0])).toBe(l[0].lavoro)
   })
-  it('cambiando lavoro arriva la sua paga, ma non sopra una diversa dalla proposta', () => {
-    expect(pagaPerNome(l, 1200, 'Bar', 'orto')).toBe(1000)
-    expect(pagaPerNome(l, 1500, 'Bar', 'orto')).toBeUndefined()
+  it('mai la paga di un altro lavoro', () => {
+    const x = [...l, m({ data: '2026-03-01', lavoro: { nome: 'Bar' } }), m({ data: '2026-04-01', lavoro: { nome: 'Nuovo' } })]
+    expect(ultimoLavoro(x.slice(0, 3))).toEqual({ nome: 'Bar', paga: 1200 })
+    expect(ultimoLavoro(x)).toEqual({ nome: 'Nuovo', paga: undefined })
+    expect(ultimoLavoro(x, 'orto').paga).toBe(1000)
+    expect(ultimoLavoro(x, 'Or').paga).toBeUndefined()
   })
 })
 

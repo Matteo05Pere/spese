@@ -2,9 +2,8 @@ import { useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'reac
 import { oggi } from '../date'
 import { euro } from '../format'
 import { campiLavoro, conLavoro, daFoglio, importoDaOre, importoTesto, propostaIniziale, testoAvviso, testoSalvata, validaFoglio, type ErroreFoglio, type CampiLavoro, type ValoriFoglio } from '../oggi'
-import { annullaPagato, CATEGORIA_LAVORO, eLavoro, lavoroIniziale, pagaPerNome, pagato } from '../lavoro'
+import { annullaPagato, CATEGORIA_LAVORO, eLavoro, lavoroIniziale, pagato, ultimoLavoro } from '../lavoro'
 import { proponiCategoria } from '../parse'
-import { aCentesimiModulo } from '../money'
 import { useStato } from '../stato'
 import { uid, useStore } from '../store'
 import type { Movimento } from '../types'
@@ -60,9 +59,10 @@ function Foglio({ iniziale, onClose }: { iniziale: Partial<Movimento>; onClose: 
     const poi = { ...f.lavoro, ...x }
     if (x.paga !== undefined) setPagaAMano(true)
     // su una registrazione esistente il nome non cambia mai paga e importo: il passato non si tocca
-    if (x.nome !== undefined && !modifica && !pagaAMano) {
-      const paga = pagaPerNome(dati.movimenti, aCentesimiModulo(f.lavoro.paga), f.lavoro.nome, x.nome)
-      if (paga) poi.paga = importoTesto(paga)
+    // il nome si scrive una lettera alla volta: se non (più) conosciuto torna la paga con cui si è aperto il foglio
+    if (x.nome !== undefined && !modifica && !pagaAMano && !iniziale.lavoro?.paga) {
+      const paga = ultimoLavoro(dati.movimenti, x.nome).paga
+      poi.paga = paga ? importoTesto(paga) : inizio.lavoro.paga
     }
     // il periodo, e il nome su una registrazione esistente, non ricalcolano l'importo
     const calcola = x.ore !== undefined || x.paga !== undefined || poi.paga !== f.lavoro.paga
