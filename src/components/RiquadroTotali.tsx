@@ -1,13 +1,14 @@
 import type { Totali } from '../calc'
 import { euro } from '../format'
 
-/** Il dettaglio dei totali: per metodo, investimenti, "da dare". */
+/** Il dettaglio dei totali: per metodo, investimenti, "da dare", "da avere". */
 export function partiTotali(t: Totali): string[] {
   const metodi = Object.entries(t.perMetodo).filter(([, v]) => v.entrate || v.uscite)
   return [
     ...metodi.map(([m, v]) => `${m}: ${[v.entrate && `+${euro(v.entrate)}`, v.uscite && `−${euro(v.uscite)}`].filter(Boolean).join(' / ')}`),
     t.investimenti > 0 && `Investimenti: ${euro(t.investimenti)}`,
     t.daDare > 0 && `Da dare: ${euro(t.daDare)}`,
+    t.daAvere > 0 && `Da avere: ${euro(t.daAvere)}`,
   ].filter((x) => typeof x === 'string')
 }
 

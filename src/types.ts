@@ -1,10 +1,11 @@
-export type Tipo = 'entrata' | 'uscita' | 'investimento' | 'da_dare'
-export const TIPI: Tipo[] = ['uscita', 'entrata', 'investimento', 'da_dare']
+export type Tipo = 'entrata' | 'uscita' | 'investimento' | 'da_dare' | 'da_avere'
+export const TIPI: Tipo[] = ['uscita', 'entrata', 'investimento', 'da_dare', 'da_avere']
 export const TIPO_LABEL: Record<Tipo, string> = {
   uscita: 'Uscita',
   entrata: 'Entrata',
   investimento: 'Investimento',
   da_dare: 'Da dare',
+  da_avere: 'Da avere',
 }
 
 export interface Movimento {
@@ -16,6 +17,16 @@ export interface Movimento {
   categoria: string
   nota: string
   chiuso?: boolean // solo per "da dare": saldato, non conta più nel totale
+  lavoro?: Lavoro
+}
+
+/** Dati in più di un guadagno. `paga` in centesimi all'ora; `dal`/`al` = periodo lavorato (YYYY-MM-DD). */
+export interface Lavoro {
+  nome?: string
+  ore?: number
+  paga?: number
+  dal?: string
+  al?: string
 }
 
 export interface Categoria {

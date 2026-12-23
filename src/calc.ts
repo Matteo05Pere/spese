@@ -7,15 +7,17 @@ export interface Totali {
   saldo: number
   investimenti: number
   daDare: number
+  daAvere: number
   perMetodo: Record<string, { entrate: number; uscite: number }>
 }
 
-/** Solo entrata/uscita contano nel saldo; investimento e da_dare restano a parte. */
+/** Solo entrata/uscita contano nel saldo; investimento, da_dare e da_avere restano a parte. */
 export function totali(movs: Movimento[]): Totali {
-  const t: Totali = { entrate: 0, uscite: 0, saldo: 0, investimenti: 0, daDare: 0, perMetodo: Object.create(null) } // senza prototipo: un metodo può chiamarsi "constructor"
+  const t: Totali = { entrate: 0, uscite: 0, saldo: 0, investimenti: 0, daDare: 0, daAvere: 0, perMetodo: Object.create(null) } // senza prototipo: un metodo può chiamarsi "constructor"
   for (const m of movs) {
     if (m.tipo === 'investimento') t.investimenti += m.importo
     else if (m.tipo === 'da_dare') t.daDare += m.chiuso ? 0 : m.importo
+    else if (m.tipo === 'da_avere') t.daAvere += m.importo
     else {
       const pm = (t.perMetodo[m.metodo] ??= { entrate: 0, uscite: 0 })
       if (m.tipo === 'entrata') (t.entrate += m.importo), (pm.entrate += m.importo)
@@ -110,6 +112,6 @@ export function filtra(movs: Movimento[], f: Filtro): Movimento[] {
       (!f.metodo || m.metodo === f.metodo) &&
       (!f.tipo || m.tipo === f.tipo) &&
       (!f.aperti || (m.tipo === 'da_dare' && !m.chiuso)) &&
-      (!trova || trova(`${m.nota} ${m.categoria}`, m.data)),
+      (!trova || trova(`${m.nota} ${m.categoria} ${m.lavoro?.nome ?? ''}`, m.data)),
   )
 }
