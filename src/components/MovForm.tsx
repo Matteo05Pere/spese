@@ -73,7 +73,7 @@ export function MovForm({ v, modifica, proposta, errore, persi, onCambiaLavoro, 
             <label>Paga all’ora (€)<input id="mov-paga" value={l.paga} inputMode="decimal" autoComplete="off" enterKeyHint="done" onChange={(e) => onCambiaLavoro({ paga: e.target.value })} {...invalido('paga')} /></label>
           </div>
           {ore && paga ? <p className="lav-calcolo">{oreTesto(ore)} h × {euro(paga)} = {euro(proposto(ore, paga))}</p> : null}
-          <div className="lav-coppia">
+          <div className="lav-coppia lav-date">
             <label>Lavorato dal<input type="date" value={l.dal} onChange={(e) => onCambiaLavoro({ dal: e.target.value })} /></label>
             <label>al<input id="mov-al" type="date" value={l.al} onChange={(e) => onCambiaLavoro({ al: e.target.value })} {...invalido('al')} /></label>
           </div>

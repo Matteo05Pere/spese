@@ -297,7 +297,7 @@ button.oggi-elimina { background:color-mix(in srgb, var(--out) 11%, var(--card))
 }
 @media (min-width:900px) { /* filtri fissi a sinistra, elenco, e da 1240 px i totali a destra */
   .mov { display:grid; grid-template-columns:min(19rem,42%) minmax(0,1fr); grid-template-rows:auto auto 1fr; gap:0 28px; align-items:start } .mov > * { grid-column:2 }
-  .mov > #mov-pannello { grid-area:1 / 1 / span 3; position:sticky; top:16px; max-height:calc(100vh - 32px); overflow-y:auto; border-radius:var(--r-card); box-shadow:var(--ombra-card); scrollbar-width:thin } .mov-filtri { margin:0 }
+  .mov > #mov-pannello { grid-area:1 / 1 / span 3; position:sticky; top:16px; max-height:calc(100vh - 32px); overflow-y:auto; border-radius:var(--r-card); box-shadow:var(--ombra-card); scrollbar-width:thin; scrollbar-color:var(--ctl) transparent } .mov-filtri { margin:0 }
   .mov-apri, .mov-vedi, .mov-soli { display:none } .mov-periodi { gap:6px } .mov-periodi .chip { padding:0 13px } .mov-categorie { grid-template-columns:repeat(auto-fill, minmax(max(4.25rem, 22%), 1fr)) }
 }
 @media (min-width:1240px) {
@@ -445,17 +445,40 @@ button.imp-elimina { background:color-mix(in srgb, var(--out) 11%, var(--card));
 @media (forced-colors: active) { .imp-temi svg { forced-color-adjust:none } .imp-temi input:checked + svg { outline-color:Highlight } .imp-temi input:checked ~ span { text-decoration:underline } }
 
 /* ==== LAVORO ==== (anche i campi del lavoro nel foglio) */
-.lav-selettore { display:flex; justify-content:center; margin:0 0 12px }
-.lav-coppia { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px } .lav-coppia input { min-width:0; width:100% }
-.lav-persi { margin:0; font-size:var(--f-nota); color:var(--warn) }
-.lav { display:flex; flex-direction:column; gap:14px }
-.lav-attesi li { display:flex; align-items:center; gap:8px } .lav-attesi .riga { flex:1; min-width:0 } .lav-attesi li > .sec { flex:none; margin-right:12px }
-.lav summary { display:grid; grid-template-columns:1fr auto; align-items:baseline; gap:0 12px; min-height:44px; cursor:pointer; list-style:none } .lav summary::-webkit-details-marker { display:none }
-.lav summary small { grid-column:1 / -1; color:var(--mut) }
-.lav-anno > summary h3 { margin:0 }
-.lav h4 { margin:18px 0 6px; font-size:var(--f-nota); color:var(--mut) }
-.lav-conti { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:14px 0 0 } .lav-conti div { padding:10px; border-radius:var(--r-campo); background:var(--card2) } .lav-conti dt { font-size:var(--f-nota); color:var(--mut) } .lav-conti dd { margin:0; font-weight:700; font-variant-numeric:tabular-nums }
+.lav-selettore { margin:-4px 0 12px }
+.lav section { margin-bottom:20px } .lav section > .titolo-sezione { margin-top:16px }
+/* da avere: riga e "Pagato" nella stessa cella; l'importo tiene libero lo spazio del pulsante, che gli sta sotto (telefono) o accanto */
+.lav-attesi li { display:grid } .lav-attesi li > * { grid-area:1 / 1 }
+.lav-attesi li > .sec { position:relative; align-self:end; justify-self:end; margin:0 16px 12px }
+.lav-attesi .riga .importo { align-self:flex-start; min-width:5.75rem; margin-bottom:calc(1.4rem + 30px); text-align:right }
+/* anni e mesi che si aprono */
+.lav summary, .lav-fermo { display:flex; align-items:center; gap:12px } .lav summary { cursor:pointer; list-style:none } .lav summary::-webkit-details-marker { display:none }
+.lav summary > .ico { color:var(--mut); transition:transform var(--moto) } .lav [open] > summary > .ico { transform:rotate(180deg) }
+.lav-testa { flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px } .lav-testa > .importo { margin-left:auto }
+.lav-testa small { flex:0 0 100%; font-weight:400; font-size:var(--f-nota); color:var(--mut); font-variant-numeric:tabular-nums } .lav-testa small span { display:inline-block }
+.lav-anno { margin:12px 0 } .lav-anno > summary { padding:16px 14px 16px 18px } .lav-anno > summary:focus-visible { outline-offset:-3px; border-radius:var(--r-card) }
+.lav-anno > summary h3 { margin:0; font-size:1.25rem; letter-spacing:-.02em } .lav-anno > summary .importo { font-size:1.25rem; letter-spacing:-.02em }
+.lav-dentro { padding:0 18px 10px } .lav h4 { margin:22px 0 6px; font-size:.9375rem }
+/* il conto dell'anno: guadagnato, speso e, sotto la linea, quel che resta */
+.lav-conti { margin:0; padding:10px 14px; border-radius:var(--r-campo); background:var(--card2) } .lav-conti div { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 12px; padding:4px 0 }
+.lav-conti dt { font-size:.875rem; color:var(--mut) } .lav-conti dd { margin:0 0 0 auto; font-weight:600; font-variant-numeric:tabular-nums }
+.lav-conti div:last-child { margin-top:6px; padding-top:9px; border-top:1px solid var(--ctl) } .lav-conti div:last-child dt { font-weight:600; color:var(--t) } .lav-conti div:last-child dd { font-size:1.125rem; font-weight:700; letter-spacing:-.02em }
 .lav-nota { margin:10px 0 0; font-size:var(--f-nota); color:var(--mut) }
-.lav-lavori { margin:0; padding:0; list-style:none } .lav-lavori li { display:flex; justify-content:space-between; gap:12px; padding:6px 0 } .lav-lavori small { display:block; color:var(--mut) }
-.lav-mese { border-top:1px solid var(--bd) } .lav-mese > summary { padding:10px 0 }
-.lav-calcolo { margin:8px 0 0; font-size:var(--f-nota); color:var(--mut); font-variant-numeric:tabular-nums }
+.lav-lavori { margin:0; padding:0; list-style:none } .lav-lavori li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 12px; padding:8px 0 } .lav-lavori li > span:first-child { flex:1 1 6rem; min-width:0; overflow-wrap:anywhere } .lav-lavori .importo { margin-left:auto }
+.lav-lavori small { display:block; font-size:var(--f-nota); color:var(--mut) } .lav-lavori .cal-barra { flex:0 0 100% }
+.lav-mese + .lav-mese { border-top:1px solid var(--bd) } .lav-mese > summary, .lav-fermo { min-height:60px; padding:10px 0 } .lav-mese > summary { font-weight:550 }
+.lav-fermo { padding-right:30px; color:var(--mut) } .lav-fermo .importo { font-weight:500 } /* 30: l'importo resta in colonna con quelli dei mesi che si aprono */
+.lav-mese .lista { margin:0 -18px 10px; background:color-mix(in srgb, var(--card2) 45%, var(--card)) } .lav-mese .riga { padding-left:18px } .lav-mese .riga-corpo { padding-right:18px }
+@media (hover:hover) { .lav-anno > summary:hover { background:color-mix(in srgb, var(--card2) 55%, transparent) } .lav-mese > summary:hover .ico { color:var(--t) } }
+@media (min-width:600px) { .lav-attesi li > .sec { align-self:center; margin:0 16px } .lav-attesi .riga-corpo { padding-right:calc(5.75rem + 32px) } .lav-attesi .riga .importo { align-self:center; margin-bottom:0 } }
+@media (min-width:900px) { /* conto e lavori a sinistra, mesi a destra */
+  .lav-dentro { display:grid; grid-template-columns:min(20rem,42%) minmax(0,1fr); gap:0 36px; align-items:start; padding:4px 22px 14px } .lav-anno > summary { padding:18px 18px 18px 22px }
+  .lav-dentro > :last-child > h4 { margin-top:0 } .lav-mese .lista { margin-inline:0; border-radius:var(--r-campo); overflow:hidden }
+}
+/* foglio: i campi del lavoro in un incavo, così si leggono come un gruppo */
+.oggi-form .lav-campi { padding:14px 16px 16px; border-radius:var(--r-card); background:var(--card2) }
+.oggi-form .lav-campi legend { float:left; width:100%; padding:0 0 10px; font-size:.9375rem; font-weight:700; color:var(--t) } .lav-campi legend + label { clear:both }
+.lav-coppia { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; margin-top:12px } .lav-coppia input { width:100% }
+.lav-date { grid-template-columns:repeat(auto-fit, minmax(min(8.25rem,100%), 1fr)) } .lav-date input { padding-inline:10px }
+.lav-calcolo { margin:10px 0 0; font-size:.875rem; font-weight:600; color:var(--p); font-variant-numeric:tabular-nums }
+.lav-persi { margin:0; font-size:.875rem; font-weight:500; color:var(--warn) }

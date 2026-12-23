@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fromCsv, fromJson, toCsv, toJson, unisciCsv } from './backup'
 import { filtra, totali } from './calc'
-import { annullaPagato, segnaPagato, anniLavoro, daAvere, eLavoro, leggiOre, pagato, riepilogo, ultimoLavoro } from './lavoro'
+import { annullaPagato, lavoroIniziale, pagaPerNome, segnaPagato, anniLavoro, daAvere, eLavoro, leggiOre, pagato, riepilogo, ultimoLavoro } from './lavoro'
 import { campiLavoro, conLavoro, daFoglio, importoDaOre, propostaIniziale, validaFoglio, type ValoriFoglio } from './oggi'
 import { IMPOSTAZIONI_DEFAULT, type Dati, type Movimento } from './types'
 
@@ -147,5 +147,19 @@ describe('CSV a 11 colonne', () => {
   })
   it('rifiuta i dati del lavoro su una spesa', () => {
     expect(() => fromCsv(`${testa}2026-01-02;8;uscita;Contanti;Altro;;Orto`)).toThrow('lavoro')
+  })
+})
+
+describe('riproporre nome e paga', () => {
+  const l = [m({ data: '2026-01-01', lavoro: { nome: 'Orto', paga: 1000 } }), m({ data: '2026-02-01', lavoro: { nome: 'Bar', paga: 1200 } })]
+  it('solo in un foglio vuoto: modifica e Duplica non aggiungono niente', () => {
+    expect(lavoroIniziale(l, {})).toEqual({ nome: 'Bar', paga: 1200 })
+    expect(lavoroIniziale(l, { importo: 8000, lavoro: { nome: 'Orto', ore: 8 } })).toEqual({ nome: 'Orto', ore: 8 })
+    expect(lavoroIniziale(l, { importo: 10000 })).toBeUndefined()
+    expect(lavoroIniziale(l, l[0])).toBe(l[0].lavoro)
+  })
+  it('cambiando lavoro arriva la sua paga, ma non sopra una diversa dalla proposta', () => {
+    expect(pagaPerNome(l, 1200, 'Bar', 'orto')).toBe(1000)
+    expect(pagaPerNome(l, 1500, 'Bar', 'orto')).toBeUndefined()
   })
 })

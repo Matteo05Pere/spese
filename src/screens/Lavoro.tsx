@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Portafoglio } from '../components/Icone'
+import { Icona, Portafoglio } from '../components/Icone'
 import { RigaMovimento } from '../components/RigaMovimento'
 import { useToast } from '../components/Toast'
 import { MESI, oggi } from '../date'
@@ -10,7 +10,7 @@ import { useStato } from '../stato'
 import { useStore } from '../store'
 import type { Movimento } from '../types'
 
-const oreEMedia = (v: Voce) => (v.ore ? `${oreTesto(v.ore)} h · ${euro(v.media!)}/h` : 'senza ore')
+const oreEMedia = (v: Voce) => (v.ore ? `${oreTesto(v.ore)} h · ${euro(v.media!)}/h` : v.guadagnato ? 'senza ore' : 'nessun guadagno')
 const nomeMese = (m: string) => MESI[+m.slice(5) - 1].replace(/^./, (c) => c.toUpperCase())
 
 /** La vista Lavoro dentro Movimenti: gli stessi movimenti, raggruppati per anno di pagamento. */
@@ -26,7 +26,7 @@ export function Lavoro() {
     mostra({ testo: `Incassato oggi: ${euro(m.importo)}`, fuoco, azione: { etichetta: 'Annulla', onClick: () => void trasforma((d) => annullaPagato(d, m)) } })
   }
 
-  if (!dati.movimenti.some(eLavoro))
+  if (!attesi.length && !dati.movimenti.some(eLavoro))
     return (
       <div className="stato-vuoto">
         <Portafoglio />
@@ -52,39 +52,59 @@ export function Lavoro() {
 
 function BloccoAnno({ a, aperto }: { a: Anno; aperto: boolean }) {
   return (
-    <details className="card lav-anno" open={aperto}>
+    <details className="riquadro lav-anno" open={aperto}>
       <summary>
-        <h3>{a.anno}</h3>
-        <b className="importo in">{euro(a.guadagnato)}</b>
-        <small>{oreEMedia(a)}</small>
+        <div className="lav-testa">
+          <h3>{a.anno}</h3>
+          <b className="importo in">{euro(a.guadagnato)}</b>
+          <small>{oreEMedia(a)}</small>
+        </div>
+        <Icona nome="giu" dim={20} />
       </summary>
-      <dl className="lav-conti">
-        <div><dt>Guadagnato</dt><dd>{euro(a.guadagnato)}</dd></div>
-        <div><dt>Speso</dt><dd>{euro(a.speso)}</dd></div>
-        <div><dt>Rimasto</dt><dd>{euro(a.rimasto)}</dd></div>
-      </dl>
-      {a.senzaOre > 0 && <p className="lav-nota">{a.senzaOre} senza ore, fuori dalla media.</p>}
-      {a.lavori.some((l) => l.nome) && (
-        <>
-          <h4>Per lavoro</h4>
-          <ul className="lav-lavori">
-            {a.lavori.map((l) => (
-              <li key={l.nome}><span>{l.nome || 'Senza nome'} <small>{oreEMedia(l)}</small></span><b className="importo">{euro(l.guadagnato)}</b></li>
-            ))}
-          </ul>
-        </>
-      )}
-      <h4>Mesi</h4>
-      {a.mesi.map((m) => (
-        <details key={m.mese} className="lav-mese">
-          <summary>
-            <span>{nomeMese(m.mese)}</span>
-            <b className="importo">{euro(m.guadagnato)}</b>
-            <small>{oreEMedia(m)} · speso {euro(m.speso)} · rimasto {euro(m.rimasto)}</small>
-          </summary>
-          {m.movimenti.length > 0 && <ul className="lista">{m.movimenti.map((x) => <RigaMovimento key={x.id} m={x} mostraData segnaOre />)}</ul>}
-        </details>
-      ))}
+      <div className="lav-dentro">
+        <div>
+          <dl className="lav-conti">
+            <div><dt>Guadagnato</dt><dd>{euro(a.guadagnato)}</dd></div>
+            <div><dt>Speso</dt><dd>{euro(a.speso)}</dd></div>
+            <div><dt>Rimasto</dt><dd>{euro(a.rimasto)}</dd></div>
+          </dl>
+          {a.senzaOre > 0 && <p className="lav-nota">{a.senzaOre} senza ore, fuori dalla media.</p>}
+          {a.lavori.some((l) => l.nome) && (
+            <>
+              <h4>Per lavoro</h4>
+              <ul className="lav-lavori">
+                {a.lavori.map((l) => (
+                  <li key={l.nome}>
+                    <span>{l.nome || 'Senza nome'} <small>{oreEMedia(l)}</small></span>
+                    <b className="importo">{euro(l.guadagnato)}</b>
+                    <span className="cal-barra"><i style={{ width: `${(l.guadagnato / a.guadagnato) * 100}%` }} /></span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+        <div>
+          <h4>Mesi</h4>
+          {a.mesi.map((m) => {
+            const testa = (
+              <div className="lav-testa">
+                <span>{nomeMese(m.mese)}</span>
+                <b className="importo">{euro(m.guadagnato)}</b>
+                <small><span>{oreEMedia(m)} ·</span> <span>speso {euro(m.speso)} ·</span> <span>rimasto {euro(m.rimasto)}</span></small>
+              </div>
+            )
+            // un mese di sole spese non ha registrazioni da mostrare: non si apre
+            if (!m.movimenti.length) return <div key={m.mese} className="lav-mese lav-fermo">{testa}</div>
+            return (
+              <details key={m.mese} className="lav-mese">
+                <summary>{testa}<Icona nome="giu" dim={18} /></summary>
+                <ul className="lista">{m.movimenti.map((x) => <RigaMovimento key={x.id} m={x} mostraData segnaOre />)}</ul>
+              </details>
+            )
+          })}
+        </div>
+      </div>
     </details>
   )
 }

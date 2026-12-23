@@ -137,3 +137,13 @@ export function ultimoLavoro(movs: Movimento[], nome?: string): Pick<Lavoro, 'no
   const usati = movs.filter((m) => m.lavoro && eLavoro(m) && (nome === undefined || stessoNome(m.lavoro.nome ?? '', nome))).sort(recenti)
   return { nome: usati[0]?.lavoro?.nome, paga: usati.find((m) => m.lavoro!.paga)?.lavoro!.paga }
 }
+
+/** Nome e paga con cui si apre il foglio. Solo un foglio vuoto ripropone gli ultimi: modifica e Duplica mostrano ciò che c'è. */
+export const lavoroIniziale = (movs: Movimento[], iniziale: Partial<Movimento>): Lavoro | undefined =>
+  iniziale.id || iniziale.importo !== undefined ? iniziale.lavoro : { ...ultimoLavoro(movs), ...iniziale.lavoro }
+
+/** In una registrazione nuova, cambiando lavoro arriva la sua paga se quella presente era solo la proposta. undefined = non toccarla. */
+export function pagaPerNome(movs: Movimento[], paga: number | null, prima: string, poi: string): number | undefined {
+  const proposta = ultimoLavoro(movs, prima).paga ?? ultimoLavoro(movs).paga
+  return paga === (proposta ?? null) ? ultimoLavoro(movs, poi).paga : undefined
+}
