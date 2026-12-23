@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fromCsv, fromJson, toCsv, toJson, unisciCsv } from './backup'
 import { filtra, totali } from './calc'
-import { annullaPagato, lavoroIniziale, pagaPerNome, segnaPagato, anniLavoro, daAvere, eLavoro, leggiOre, pagato, riepilogo, ultimoLavoro } from './lavoro'
+import { annullaPagato, lavoroIniziale, pagaPerNome, segnaPagato, anniLavoro, daAvere, eLavoro, lavoroPulito, leggiOre, pagato, riepilogo, ultimoLavoro } from './lavoro'
 import { campiLavoro, conLavoro, daFoglio, importoDaOre, propostaIniziale, validaFoglio, type ValoriFoglio } from './oggi'
 import { IMPOSTAZIONI_DEFAULT, type Dati, type Movimento } from './types'
 
@@ -161,5 +161,15 @@ describe('riproporre nome e paga', () => {
   it('cambiando lavoro arriva la sua paga, ma non sopra una diversa dalla proposta', () => {
     expect(pagaPerNome(l, 1200, 'Bar', 'orto')).toBe(1000)
     expect(pagaPerNome(l, 1500, 'Bar', 'orto')).toBeUndefined()
+  })
+})
+
+describe('casi limite dai file', () => {
+  it('le ore si arrotondano a due decimali, lo zero si scarta', () => {
+    expect(lavoroPulito({ ore: 7.333 })).toEqual({ ore: 7.33 })
+    expect(lavoroPulito({ ore: 0.001 })).toEqual({})
+  })
+  it('CSV con “dal” dopo “al” rifiutato', () => {
+    expect(() => fromCsv('data;importo;tipo;metodo;categoria;nota;lavoro;ore;paga;dal;al\n2026-01-01;1;entrata;Carta;Lavoro;;;;;2026-05-05;2026-01-01')).toThrow('lavoro')
   })
 })

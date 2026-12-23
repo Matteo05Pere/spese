@@ -114,8 +114,9 @@ function Foglio({ iniziale, onClose }: { iniziale: Partial<Movimento>; onClose: 
     const errore = validaFoglio(v)
     setErr(errore)
     if (errore) return document.getElementById(`mov-${errore.campo}`)?.focus()
-    const prima = iniziale as Movimento
-    const m = pagato(daFoglio(iniziale, v, prima.id), oggi())
+    // Annulla toglie solo il "Pagato": le modifiche fatte nel foglio restano
+    const prima = daFoglio(iniziale, v, iniziale.id!)
+    const m = pagato(prima, oggi())
     void esegui(() => salva(m), 'Salvataggio non riuscito: riprova.', () => avvisaIncasso(m, prima))
   }
   const avvisaIncasso = (m: Movimento, prima: Movimento) =>

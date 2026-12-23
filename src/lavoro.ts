@@ -17,7 +17,9 @@ export function lavoroPulito(x: unknown): Lavoro | undefined {
   const { nome, ore, paga, dal, al } = x as Record<string, unknown>
   const r: Lavoro = {}
   if (typeof nome === 'string' && nome.trim()) r.nome = nome.trim()
-  if (typeof ore === 'number' && ore > 0 && ore <= ORE_MASSIME) r.ore = ore
+  // due decimali, come nel foglio e nel CSV
+  const h = typeof ore === 'number' ? Math.round(ore * 100) / 100 : 0
+  if (h > 0 && h <= ORE_MASSIME) r.ore = h
   if (Number.isSafeInteger(paga) && (paga as number) > 0) r.paga = paga as number
   if (typeof dal === 'string' && dataValida(dal)) r.dal = dal
   if (typeof al === 'string' && dataValida(al)) r.al = al
