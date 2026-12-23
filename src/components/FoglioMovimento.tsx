@@ -37,7 +37,7 @@ function Foglio({ iniziale, onClose }: { iniziale: Partial<Movimento>; onClose: 
   }))
   const [f, setF] = useState(inizio)
   const applicata = useRef(propostaIniziale(inizio.importo, inizio.lavoro)) // ultimo importo calcolato da ore × paga
-  const pagaAMano = useRef(false)
+  const [pagaAMano, setPagaAMano] = useState(false)
   const [err, setErr] = useState<ErroreFoglio | null>(null)
   const occupato = useRef(false) // un solo salvataggio (o eliminazione) alla volta
   const chiusura = useRef(false)
@@ -50,7 +50,7 @@ function Foglio({ iniziale, onClose }: { iniziale: Partial<Movimento>; onClose: 
   const categoria = f.categoria ?? proposta
   const mostraLavoro = conLavoro(iniziale, f.tipo, categoria)
   // la paga solo riproposta non si salva senza ore
-  const soloProposta = !modifica && !f.lavoro.ore.trim() && !pagaAMano.current && !iniziale.lavoro?.paga
+  const soloProposta = !modifica && !f.lavoro.ore.trim() && !pagaAMano && !iniziale.lavoro?.paga
   const v: ValoriFoglio = { ...f, categoria, lavoro: mostraLavoro ? { ...f.lavoro, ...(soloProposta && { paga: '' }) } : undefined }
   // i campi spariti contenevano qualcosa che salvando si perde
   const persi = !mostraLavoro && (Object.keys(iniziale.lavoro ?? {}).length > 0 || !!f.lavoro.ore.trim())
@@ -58,9 +58,9 @@ function Foglio({ iniziale, onClose }: { iniziale: Partial<Movimento>; onClose: 
   const cambiaLavoro = (x: Partial<CampiLavoro>) => {
     setErr(null)
     const poi = { ...f.lavoro, ...x }
-    if (x.paga !== undefined) pagaAMano.current = true
+    if (x.paga !== undefined) setPagaAMano(true)
     // su una registrazione esistente il nome non cambia mai paga e importo: il passato non si tocca
-    if (x.nome !== undefined && !modifica && !pagaAMano.current) {
+    if (x.nome !== undefined && !modifica && !pagaAMano) {
       const paga = pagaPerNome(dati.movimenti, aCentesimiModulo(f.lavoro.paga), f.lavoro.nome, x.nome)
       if (paga) poi.paga = importoTesto(paga)
     }
