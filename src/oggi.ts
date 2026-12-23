@@ -4,7 +4,8 @@ import { filtra, perGiorno, totali } from './calc'
 import { addGiorni, dataValida, giorniTra, nomeGiorno } from './date'
 import { dataBreve, euro } from './format'
 import { aCentesimiModulo } from './money'
-import type { Impostazioni, Movimento, Tipo } from './types'
+import { CATEGORIA_LAVORO, leggiOre, proposto, tipoDaLavoro } from './lavoro'
+import type { Impostazioni, Lavoro, Movimento, Tipo } from './types'
 
 /** Quello che si vede nel foglio movimento: l'importo è ancora testo. */
 export interface ValoriFoglio {
@@ -15,9 +16,12 @@ export interface ValoriFoglio {
   data: string
   nota: string
   chiuso: boolean
+  lavoro?: CampiLavoro
 }
+/** I campi del lavoro nel foglio, ancora testo. */
+export type CampiLavoro = Record<'nome' | 'ore' | 'paga' | 'dal' | 'al', string>
 export interface ErroreFoglio {
-  campo?: 'importo' | 'data'
+  campo?: 'importo' | 'data' | 'ore' | 'paga' | 'al'
   testo: string
 }
 
@@ -79,14 +83,53 @@ export function validaFoglio(v: ValoriFoglio): ErroreFoglio | null {
   if (!v.importo.trim()) return { campo: 'importo', testo: 'Scrivi l’importo.' }
   if (!aCentesimiModulo(v.importo)) return { campo: 'importo', testo: 'Importo non valido: scrivi per esempio 12,50.' }
   if (!dataValida(v.data)) return { campo: 'data', testo: 'Scegli una data.' }
+  return v.lavoro ? validaLavoro(v.lavoro) : null
+}
+
+function validaLavoro({ ore, paga, dal, al }: CampiLavoro): ErroreFoglio | null {
+  if (ore.trim() && !leggiOre(ore)) return { campo: 'ore', testo: 'Ore non valide: scrivi per esempio 7,5.' }
+  if (paga.trim() && !aCentesimiModulo(paga)) return { campo: 'paga', testo: 'Paga non valida: scrivi per esempio 10 o 9,50.' }
+  if (dal && al && dal > al) return { campo: 'al', testo: 'Nel periodo lavorato “dal” è dopo “al”.' }
   return null
+}
+
+/** Il foglio mostra i campi del lavoro: guadagno in categoria Lavoro, o che aveva già quei dati e non ha cambiato categoria. */
+export const conLavoro = (iniziale: Partial<Movimento>, tipo: Tipo, categoria: string) =>
+  tipoDaLavoro(tipo) && (categoria === CATEGORIA_LAVORO || (!!iniziale.lavoro && (iniziale.categoria === undefined || categoria === iniziale.categoria)))
+
+export const campiLavoro = (l: Lavoro = {}): CampiLavoro => ({ nome: l.nome ?? '', ore: l.ore ? importoOre(l.ore) : '', paga: importoTesto(l.paga), dal: l.dal ?? '', al: l.al ?? '' })
+const importoOre = (ore: number) => String(ore).replace('.', ',')
+
+const daOre = ({ ore, paga }: CampiLavoro) => {
+  const [o, p] = [leggiOre(ore), aCentesimiModulo(paga)]
+  return o && p ? importoTesto(proposto(o, p)) : ''
+}
+export const propostaIniziale = (importo: string, l: CampiLavoro) => (importo && importo === daOre(l) ? importo : '')
+
+/**
+ * L'importo segue ore × paga finché è vuoto o è ancora l'ultima proposta `applicata`: una cifra scritta a mano non si tocca,
+ * nemmeno se per caso coincide con un calcolo a metà ("1" mentre si scrive "12").
+ */
+export function importoDaOre(importo: string, applicata: string, poi: CampiLavoro): { importo: string; applicata: string } {
+  const nuovo = daOre(poi)
+  if (!nuovo || (importo.trim() && importo !== applicata)) return { importo, applicata }
+  return { importo: nuovo, applicata: nuovo }
+}
+
+function daCampi({ nome, ore, paga, dal, al }: CampiLavoro): Lavoro {
+  const o = leggiOre(ore), p = aCentesimiModulo(paga)
+  return { ...(nome.trim() && { nome: nome.trim() }), ...(o && { ore: o }), ...(p && { paga: p }), ...(dal && { dal }), ...(al && { al }) }
 }
 
 /** Il movimento da salvare; parte da `iniziale` per non perdere campi che il foglio non mostra. Chiamare solo dopo validaFoglio. */
 export function daFoglio(iniziale: Partial<Movimento>, v: ValoriFoglio, id: string): Movimento {
-  const { chiuso: _, ...resto } = iniziale
+  const { chiuso: _, lavoro: __, ...resto } = iniziale
   const m = { ...resto, id, data: v.data, importo: aCentesimiModulo(v.importo)!, tipo: v.tipo, metodo: v.metodo, categoria: v.categoria, nota: v.nota.trim() }
-  return v.tipo === 'da_dare' && v.chiuso ? { ...m, chiuso: true } : m
+  if (v.tipo === 'da_dare' && v.chiuso) return { ...m, chiuso: true }
+  if (!conLavoro(iniziale, v.tipo, v.categoria)) return m
+  const lavoro = v.lavoro ? daCampi(v.lavoro) : iniziale.lavoro
+  // un oggetto vuoto resta se c'era già: tiene la registrazione nella vista Lavoro anche senza la categoria
+  return lavoro && (Object.keys(lavoro).length || (iniziale.lavoro && v.categoria !== CATEGORIA_LAVORO)) ? { ...m, lavoro } : m
 }
 
 /** Importo come lo si scrive nel campo: 123456 -> "1234,56" */

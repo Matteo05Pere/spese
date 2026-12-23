@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { fromCsv, fromJson, toCsv, toJson, unisciCsv } from './backup'
 import { filtra, totali } from './calc'
-import { anniLavoro, daAvere, eLavoro, leggiOre, pagato, riepilogo, ultimoLavoro } from './lavoro'
+import { annullaPagato, segnaPagato, anniLavoro, daAvere, eLavoro, leggiOre, pagato, riepilogo, ultimoLavoro } from './lavoro'
+import { campiLavoro, conLavoro, daFoglio, importoDaOre, propostaIniziale, validaFoglio, type ValoriFoglio } from './oggi'
 import { IMPOSTAZIONI_DEFAULT, type Dati, type Movimento } from './types'
 
 let n = 0
@@ -40,7 +41,7 @@ describe('vista lavoro', () => {
     expect(riepilogo(movs.slice(0, 4))).toEqual({ ore: 8, guadagnato: 10000, speso: 3000, rimasto: 7000, media: 1000, senzaOre: 1 })
   })
   it('divide per anno di pagamento, mese e lavoro', () => {
-    const [a, b] = anniLavoro(movs)
+    const [a, b] = anniLavoro(movs, '2026')
     expect([a.anno, b.anno]).toEqual(['2026', '2025'])
     expect(a.mesi.map((x) => x.mese)).toEqual(['2026-07'])
     expect(a.lavori.map((x) => [x.nome, x.guadagnato])).toEqual([['Giardino', 8000], ['', 2000]])
@@ -72,7 +73,7 @@ describe('backup e CSV', () => {
   })
   it('CSV: andata e ritorno con il lavoro', () => {
     const tornati = fromCsv(toCsv(movs))
-    const senzaId = (l: Movimento[]) => l.map(({ id: _, ...r }) => r).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
+    const senzaId = (l: Movimento[]) => l.map((x) => ({ ...x, id: "" })).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
     expect(senzaId(tornati)).toEqual(senzaId(movs))
     expect(unisciCsv(dati, tornati).movimenti).toHaveLength(movs.length * 2)
   })
@@ -81,5 +82,70 @@ describe('backup e CSV', () => {
     expect(x).toMatchObject({ importo: 150, nota: 'x' })
     expect(x).not.toHaveProperty('lavoro')
     expect(() => fromCsv('data;importo;tipo;metodo;categoria;nota;lavoro;ore;paga;dal;al\n2026-01-02;1;entrata;Contanti;Lavoro;;;abc;;;')).toThrow('lavoro')
+  })
+})
+
+describe('foglio: campi del lavoro', () => {
+  const v: ValoriFoglio = { importo: '80', tipo: 'entrata', metodo: 'Contanti', categoria: 'Lavoro', data: '2026-07-14', nota: '', chiuso: false, lavoro: { nome: ' Giardino ', ore: '8', paga: '10', dal: '', al: '' } }
+  const vuoti = campiLavoro()
+
+  it('salva nome, ore e paga in centesimi', () => {
+    expect(daFoglio({}, v, 'a').lavoro).toEqual({ nome: 'Giardino', ore: 8, paga: 1000 })
+  })
+  it(' senza niente il campo non c’è', () => {
+    expect(daFoglio({}, { ...v, lavoro: vuoti }, 'a')).not.toHaveProperty('lavoro')
+    expect(daFoglio({ categoria: 'Paghe', lavoro: {} }, { ...v, categoria: 'Paghe', lavoro: vuoti }, 'a').lavoro).toEqual({})
+    expect(daFoglio({ lavoro: {} }, { ...v, lavoro: vuoti }, 'a')).not.toHaveProperty('lavoro')
+  })
+  it('cambiando categoria o tipo i dati del lavoro si perdono', () => {
+    const prima = daFoglio({}, v, 'a')
+    expect(daFoglio(prima, { ...v, categoria: 'Altro', lavoro: undefined }, 'a')).not.toHaveProperty('lavoro')
+    expect(daFoglio(prima, { ...v, tipo: 'uscita', lavoro: undefined }, 'a')).not.toHaveProperty('lavoro')
+  })
+  it('categoria rinominata: i campi restano', () => {
+    expect(conLavoro({ categoria: 'Paghe', lavoro: {} }, 'entrata', 'Paghe')).toBe(true)
+    expect(conLavoro({}, 'entrata', 'Paghe')).toBe(false)
+    expect(conLavoro({ categoria: 'Lavoro' }, 'uscita', 'Lavoro')).toBe(false)
+  })
+  it('importo = ore × paga, senza toccare una cifra scritta a mano', () => {
+    const l = (ore: string) => ({ ...vuoti, ore, paga: '10' })
+    expect(importoDaOre('', '', l('7,5'))).toEqual({ importo: '75,00', applicata: '75,00' })
+    expect(importoDaOre('75,00', '75,00', l('8')).importo).toBe('80,00')
+    expect(importoDaOre('75,00', '75,00', l('')).importo).toBe('75,00')
+    // 10 € scritti a mano: battendo "12" si passa da "1", che fa 10
+    const a = importoDaOre('10,00', '', l('1'))
+    expect(importoDaOre(a.importo, a.applicata, l('12')).importo).toBe('10,00')
+    expect(propostaIniziale('75,00', l('7,5'))).toBe('75,00')
+  })
+  it('segnala ore, paga e periodo sbagliati', () => {
+    expect(validaFoglio({ ...v, lavoro: { ...vuoti, ore: 'x' } })?.campo).toBe('ore')
+    expect(validaFoglio({ ...v, lavoro: { ...vuoti, paga: 'x' } })?.campo).toBe('paga')
+    expect(validaFoglio({ ...v, lavoro: { ...vuoti, dal: '2026-07-02', al: '2026-07-01' } })?.campo).toBe('al')
+  })
+})
+
+describe('pagato e annulla sui dati riletti', () => {
+  const atteso = m({ tipo: 'da_avere', data: '2026-07-01', lavoro: { ore: 3 } })
+  const d: Dati = { ...dati, movimenti: [atteso] }
+  it('il giorno di prima resta come periodo; annulla lo toglie', () => {
+    const p = segnaPagato(d, atteso.id, '2026-08-02')
+    expect(p.movimenti[0]).toMatchObject({ tipo: 'entrata', data: '2026-08-02', lavoro: { ore: 3, dal: '2026-07-01', al: '2026-07-01' } })
+    expect(annullaPagato(p, atteso).movimenti).toEqual([atteso])
+  })
+  it('doppio tocco o movimento eliminato: niente', () => {
+    const p = segnaPagato(d, atteso.id, '2026-08-02')
+    expect(segnaPagato(p, atteso.id, '2026-09-01')).toBe(p)
+    const vuoto = { ...d, movimenti: [] }
+    expect(annullaPagato(vuoto, atteso)).toBe(vuoto)
+  })
+})
+
+describe('CSV a 11 colonne', () => {
+  const testa = 'data;importo;tipo;metodo;categoria;nota;lavoro;ore;paga;dal;al\n'
+  it('accetta le celle vuote in fondo tagliate', () => {
+    expect(fromCsv(`${testa}2026-01-02;80;entrata;Contanti;Lavoro;;Orto;8`)[0].lavoro).toEqual({ nome: 'Orto', ore: 8 })
+  })
+  it('rifiuta i dati del lavoro su una spesa', () => {
+    expect(() => fromCsv(`${testa}2026-01-02;8;uscita;Contanti;Altro;;Orto`)).toThrow('lavoro')
   })
 })

@@ -443,3 +443,19 @@ button.imp-elimina { background:color-mix(in srgb, var(--out) 11%, var(--card));
 .imp-info { margin:0; padding:16px 18px 6px } .imp-marchio { display:flex; align-items:center; gap:14px; margin:0 0 10px } .imp-marchio svg { width:3rem; height:3rem } .imp-marchio b { display:block; font-size:1.125rem; letter-spacing:-.02em } .imp-marchio small { display:block; font-size:var(--f-nota); color:var(--mut) }
 .imp-info dl { margin:0 } .imp-info dl div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 12px; padding:11px 0; border-top:1px solid var(--bd) } .imp-info dt { color:var(--mut) } .imp-info dd { margin:0 0 0 auto; font-weight:600; font-variant-numeric:tabular-nums }
 @media (forced-colors: active) { .imp-temi svg { forced-color-adjust:none } .imp-temi input:checked + svg { outline-color:Highlight } .imp-temi input:checked ~ span { text-decoration:underline } }
+
+/* ==== LAVORO ==== (anche i campi del lavoro nel foglio) */
+.lav-selettore { display:flex; justify-content:center; margin:0 0 12px }
+.lav-coppia { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px } .lav-coppia input { min-width:0; width:100% }
+.lav-persi { margin:0; font-size:var(--f-nota); color:var(--warn) }
+.lav { display:flex; flex-direction:column; gap:14px }
+.lav-attesi li { display:flex; align-items:center; gap:8px } .lav-attesi .riga { flex:1; min-width:0 } .lav-attesi li > .sec { flex:none; margin-right:12px }
+.lav summary { display:grid; grid-template-columns:1fr auto; align-items:baseline; gap:0 12px; min-height:44px; cursor:pointer; list-style:none } .lav summary::-webkit-details-marker { display:none }
+.lav summary small { grid-column:1 / -1; color:var(--mut) }
+.lav-anno > summary h3 { margin:0 }
+.lav h4 { margin:18px 0 6px; font-size:var(--f-nota); color:var(--mut) }
+.lav-conti { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:14px 0 0 } .lav-conti div { padding:10px; border-radius:var(--r-campo); background:var(--card2) } .lav-conti dt { font-size:var(--f-nota); color:var(--mut) } .lav-conti dd { margin:0; font-weight:700; font-variant-numeric:tabular-nums }
+.lav-nota { margin:10px 0 0; font-size:var(--f-nota); color:var(--mut) }
+.lav-lavori { margin:0; padding:0; list-style:none } .lav-lavori li { display:flex; justify-content:space-between; gap:12px; padding:6px 0 } .lav-lavori small { display:block; color:var(--mut) }
+.lav-mese { border-top:1px solid var(--bd) } .lav-mese > summary { padding:10px 0 }
+.lav-calcolo { margin:8px 0 0; font-size:var(--f-nota); color:var(--mut); font-variant-numeric:tabular-nums }

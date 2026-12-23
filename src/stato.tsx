@@ -3,12 +3,14 @@ import type { Periodo } from './analisi'
 import { rinominaNelFiltro, rinominaNellaBozza } from './budget'
 import type { Filtro } from './calc'
 import { oggi } from './date'
-import { useRinomina } from './store'
+import { CATEGORIA_LAVORO } from './lavoro'
+import { useRinomina, useStore } from './store'
 import type { Movimento } from './types'
 
 export const SEZIONI = ['Oggi', 'Calendario', 'Movimenti', 'Analisi', 'Impostazioni'] as const
 export type Sezione = (typeof SEZIONI)[number]
 export type VistaCalendario = 'mese' | 'anno'
+export type VistaMovimenti = 'movimenti' | 'lavoro'
 type Imposta<T> = Dispatch<SetStateAction<T>>
 
 /** Stato dell'interfaccia che sopravvive al cambio di sezione (i dati veri stanno in useStore). */
@@ -23,6 +25,8 @@ interface Stato {
   anno: number
   setAnno: Imposta<number>
   vista: VistaCalendario // si cambia con vai('Calendario', vista)
+  vistaMov: VistaMovimenti
+  setVistaMov: Imposta<VistaMovimenti>
   filtro: Filtro
   setFiltro: Imposta<Filtro>
   periodo: Periodo
@@ -89,13 +93,17 @@ export function StatoProvider({ children }: { children: ReactNode }) {
   const [mese, setMese] = useState(() => avvio.calendario?.mese ?? oggi().slice(0, 7))
   const [anno, setAnno] = useState(() => avvio.calendario?.anno ?? +oggi().slice(0, 4))
   const [vista, setVista] = useState<VistaCalendario>(avvio.calendario?.vista ?? 'mese')
-  const [filtro, setFiltro] = useState<Filtro>({})
+  const [vistaMov, setVistaMov] = useState<VistaMovimenti>('movimenti')
+  const { categorie } = useStore().dati.impostazioni
+  const [filtro, impostaFiltro] = useState<Filtro>({})
+  // chi imposta un filtro da un'altra schermata vuole vederne il risultato, non la vista Lavoro
+  const setFiltro: Imposta<Filtro> = (f) => (setVistaMov('movimenti'), impostaFiltro(f))
   const [periodo, setPeriodo] = useState<Periodo>(() => ({ tipo: 'mese', mese: oggi().slice(0, 7), anno: +oggi().slice(0, 4), da: `${oggi().slice(0, 7)}-01`, a: oggi() }))
   const [bozza, setBozza] = useState('')
   const [foglio, setFoglio] = useState<Partial<Movimento> | null>(null)
 
   // filtro attivo e testo non inviato seguono il nome nuovo, altrimenti i movimenti sembrano spariti
-  useRinomina((r) => (setFiltro((f) => rinominaNelFiltro(f, r)), setBozza((b) => rinominaNellaBozza(b, r))))
+  useRinomina((r) => (impostaFiltro((f) => rinominaNelFiltro(f, r)), setBozza((b) => rinominaNellaBozza(b, r))))
 
   useEffect(() => {
     history.scrollRestoration = 'manual' // a ogni cambio di sezione si riparte dall'alto
@@ -159,7 +167,11 @@ export function StatoProvider({ children }: { children: ReactNode }) {
   // Il foglio ha una sua voce di cronologia: Indietro chiude prima quello
   const apriFoglio = (iniziale: Partial<Movimento> = {}) => {
     if (!foglio) history.pushState({ sezione, foglio: true }, '')
-    setFoglio({ data: dataNuovo(sezione, vista, giorno, mese, oggi()), ...iniziale })
+    // il + nella vista Lavoro apre il foglio già impostato
+    const base: Partial<Movimento> = sezione === 'Movimenti' && vistaMov === 'lavoro' && !Object.keys(iniziale).length
+      ? { tipo: 'entrata', lavoro: {}, ...(categorie.some((c) => c.nome === CATEGORIA_LAVORO) && { categoria: CATEGORIA_LAVORO }) }
+      : iniziale
+    setFoglio({ data: dataNuovo(sezione, vista, giorno, mese, oggi()), ...base })
   }
   const chiudiFoglio = () => {
     if (!foglio) return
@@ -168,7 +180,7 @@ export function StatoProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <Ctx.Provider value={{ sezione, vai, giorno, setGiorno, mese, setMese, anno, setAnno, vista, filtro, setFiltro, periodo, setPeriodo, bozza, setBozza, foglio, apriFoglio, chiudiFoglio }}>
+    <Ctx.Provider value={{ sezione, vai, giorno, setGiorno, mese, setMese, anno, setAnno, vista, vistaMov, setVistaMov, filtro, setFiltro, periodo, setPeriodo, bozza, setBozza, foglio, apriFoglio, chiudiFoglio }}>
       {children}
     </Ctx.Provider>
   )
