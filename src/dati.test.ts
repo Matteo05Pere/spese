@@ -75,7 +75,7 @@ describe('CSV', () => {
     expect(r.impostazioni.categorie.at(-1)).toEqual({ nome: 'Palestra', parole: [] })
     expect(IMPOSTAZIONI_DEFAULT.metodi).toHaveLength(2) // l'originale non cambia
   })
-  it('formato per Excel italiano: BOM, punto e virgola, virgola decimale; non porta chiuso', () => expect(toCsv([V2.movimenti[0]])).toBe('\uFEFFdata;importo;tipo;metodo;categoria;nota\n2026-12-10;1,00;da_dare;Contanti;Altro;Luca'))
+  it('formato per Excel italiano: BOM, punto e virgola, virgola decimale; non porta chiuso', () => expect(toCsv([V2.movimenti[0]])).toBe('\uFEFFdata;importo;tipo;metodo;categoria;nota;lavoro;ore;paga;dal;al\n2026-12-10;1,00;da_dare;Contanti;Altro;Luca;;;;;'))
   it('nel CSV il punto resta decimale', () => {
     expect(aCentesimi('1.000')).toBeNull()
     expect(aCentesimi('1.234,56')).toBeNull()

@@ -5,14 +5,16 @@ import { dateInvertite, Filtri, filtriAttivi } from '../components/Filtri'
 import { Icona, Portafoglio } from '../components/Icone'
 import { ListaMovimenti } from '../components/ListaMovimenti'
 import { RiquadroTotali } from '../components/RiquadroTotali'
+import { Segmenti } from '../components/Segmenti'
 import { useToast } from '../components/Toast'
 import { oggi } from '../date'
 import { intestazioneGiorno } from '../format'
 import { fuocoSuNuovo, fuocoTitolo } from '../fuoco'
 import { ordina } from '../ordina'
 import { scarica } from '../scarica'
-import { useStato } from '../stato'
+import { useStato, type VistaMovimenti } from '../stato'
 import { useStore } from '../store'
+import { Lavoro } from './Lavoro'
 import type { Movimento } from '../types'
 
 const GIORNI = 31 // giorni con movimenti mostrati per volta: un mese intero ci sta tutto
@@ -53,6 +55,18 @@ export const nomeCsv = (f: Filtro) =>
 const quanti = (n: number) => `${n} ${n === 1 ? 'movimento' : 'movimenti'}`
 
 export function Movimenti() {
+  const { vistaMov, setVistaMov } = useStato()
+  return (
+    <>
+      <div className="lav-selettore">
+        <Segmenti<VistaMovimenti> etichetta="Vista" valori={[['movimenti', 'Movimenti'], ['lavoro', 'Lavoro']]} valore={vistaMov} onCambia={setVistaMov} />
+      </div>
+      {vistaMov === 'lavoro' ? <Lavoro /> : <Elenco />}
+    </>
+  )
+}
+
+function Elenco() {
   const { dati, leggiFresco } = useStore()
   const { filtro, setFiltro, setGiorno, vai, apriFoglio } = useStato()
   const { mostra } = useToast()

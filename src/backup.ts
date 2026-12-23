@@ -1,12 +1,14 @@
 import { dataValida } from './date'
 import { uid } from './id'
 import { aCentesimi } from './money'
+import { lavoroPulito, leggiOre, oreTesto, tipoDaLavoro } from './lavoro'
 import { norm } from './calc'
 import { IMPOSTAZIONI_DEFAULT, TIPI, type Budget, type Dati, type Movimento, type Tipo } from './types'
 
 export const toJson = (d: Dati) => JSON.stringify({ versione: 1, ...d }, null, 2)
 
 const CAMPI = ['data', 'importo', 'tipo', 'metodo', 'categoria', 'nota']
+const CAMPI_LAVORO = ['lavoro', 'ore', 'paga', 'dal', 'al']
 const str = (x: unknown): x is string => typeof x === 'string'
 const limite = (x: unknown): x is number => Number.isSafeInteger(x) && (x as number) >= 0
 
@@ -51,7 +53,7 @@ export function fromJson(s: string): Dati {
   if (!parole.has('Altro')) parole.set('Altro', []) // l'app la propone sempre
   const budget = budgetPulito(imp.budget, parole)
   return {
-    movimenti: o.movimenti.map((m: Movimento) => ({ id: m.id, data: m.data, importo: m.importo, tipo: m.tipo, metodo: m.metodo || metodi[0], categoria: m.categoria || 'Altro', nota: str(m.nota) ? m.nota : '', ...(typeof m.chiuso === 'boolean' && { chiuso: m.chiuso }) })),
+    movimenti: o.movimenti.map((m: Movimento) => ({ id: m.id, data: m.data, importo: m.importo, tipo: m.tipo, metodo: m.metodo || metodi[0], categoria: m.categoria || 'Altro', nota: str(m.nota) ? m.nota : '', ...(typeof m.chiuso === 'boolean' && { chiuso: m.chiuso }), ...(tipoDaLavoro(m.tipo) && lavoroPulito(m.lavoro) && { lavoro: lavoroPulito(m.lavoro) }) })),
     note: o.note,
     impostazioni: { metodi, categorie: [...parole].map(([nome, parole]) => ({ nome, parole })), ...(budget && { budget }) },
   }
@@ -66,12 +68,17 @@ const senzaApice = (v: string) => v.replace(/^'(?='*[=+\-@\t\r])/, '')
 
 /**
  * Per Excel e LibreOffice in italiano: BOM (accenti giusti), punto e virgola, virgola decimale.
- * Ha solo i sei campi di base: `chiuso` e budget viaggiano solo nel backup JSON.
+ * I sei campi di base più quelli del lavoro: `chiuso` e budget viaggiano solo nel backup JSON.
  */
+const decimale = (cent: number) => (cent / 100).toFixed(2).replace('.', ',')
+
 export const toCsv = (movs: Movimento[]) =>
   '\uFEFF' +
-  [CAMPI.join(';')]
-    .concat([...movs].sort((a, b) => a.data.localeCompare(b.data)).map((m) => [m.data, (m.importo / 100).toFixed(2).replace('.', ','), ...[m.tipo, m.metodo, m.categoria, m.nota].map(cella)].join(';')))
+  [[...CAMPI, ...CAMPI_LAVORO].join(';')]
+    .concat([...movs].sort((a, b) => a.data.localeCompare(b.data)).map((m) => {
+      const l = m.lavoro ?? {}
+      return [m.data, decimale(m.importo), ...[m.tipo, m.metodo, m.categoria, m.nota, l.nome ?? ''].map(cella), l.ore ? oreTesto(l.ore) : '', l.paga ? decimale(l.paga) : '', l.dal ?? '', l.al ?? ''].join(';')
+    }))
     .join('\n')
 
 function righeCsv(s: string, sep: string): string[][] {
@@ -95,17 +102,23 @@ function righeCsv(s: string, sep: string): string[][] {
   return righe.filter((x) => x.some(Boolean))
 }
 
-/** CSV nel formato di toCsv, o in quello vecchio con la virgola fra le colonne. Una riga non valida -> errore: nessun import parziale. */
+/** CSV nel formato di toCsv, o in quelli vecchi a sei colonne (`;` o `,`). Una riga non valida -> errore: nessun import parziale. */
 export function fromCsv(s: string): Movimento[] {
   const t = s.replace(/^\uFEFF/, '')
   const sep = /^[^\n\r]*;/.test(t) && !/^[^\n\r]*,/.test(t) ? ';' : ',' // Excel italiano salva con il punto e virgola
   const [head, ...righe] = righeCsv(t, sep)
-  if (!head || head.join() !== CAMPI.join()) throw new Error('Intestazione CSV non valida')
+  const colonne = [CAMPI, [...CAMPI, ...CAMPI_LAVORO]].find((c) => head?.join() === c.join())?.length
+  if (!colonne) throw new Error('Intestazione CSV non valida')
   return righe.map((r, i) => {
-    if (r.length !== 6) throw new Error(`Riga ${i + 2}: servono 6 colonne, ne ho trovate ${r.length} (virgole nel testo vanno tra virgolette)`)
+    // Excel può lasciare fuori le celle vuote in fondo alle colonne del lavoro
+    if (colonne === CAMPI.length ? r.length !== colonne : r.length < CAMPI.length || r.length > colonne) throw new Error(`Riga ${i + 2}: servono ${colonne} colonne, ne ho trovate ${r.length} (virgole nel testo vanno tra virgolette)`)
     const imp = aCentesimi(r[1] ?? '')
     if (!dataValida(r[0]) || !imp || !TIPI.includes(r[2] as Tipo) || !r[3]?.trim()) throw new Error(`Riga ${i + 2} non valida`)
-    return { id: uid(), data: r[0], importo: imp, tipo: r[2] as Tipo, metodo: senzaApice(r[3]).trim(), categoria: senzaApice(r[4]).trim() || 'Altro', nota: senzaApice(r[5]) }
+    const [nome = '', ore = '', paga = '', dal = '', al = ''] = r.slice(CAMPI.length).map((x) => x.trim())
+    // qui il file è scritto anche a mano: un campo sbagliato si segnala, non si scarta in silenzio
+    if ((ore && !leggiOre(ore)) || (paga && !aCentesimi(paga)) || (dal && !dataValida(dal)) || (al && !dataValida(al)) || (dal && al && dal > al) || ((nome || ore || paga || dal || al) && !tipoDaLavoro(r[2] as Tipo))) throw new Error(`Riga ${i + 2}: dati del lavoro non validi`)
+    const lavoro = lavoroPulito({ nome: senzaApice(nome), ore: leggiOre(ore), paga: aCentesimi(paga), dal, al })
+    return { id: uid(), data: r[0], importo: imp, tipo: r[2] as Tipo, metodo: senzaApice(r[3]).trim(), categoria: senzaApice(r[4]).trim() || 'Altro', nota: senzaApice(r[5]), ...(Object.keys(lavoro!).length && { lavoro }) }
   })
 }
 

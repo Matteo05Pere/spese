@@ -157,6 +157,7 @@ export function Analisi() {
     s && s.da > da && `Media e giorni contati dal ${testoIntervallo(s.da, s.da, g)}, primo giorno con dati`,
     t.investimenti > 0 && `A parte: investimenti ${euro(t.investimenti)}`,
     t.daDare > 0 && `A parte: da dare ${euro(t.daDare)}`,
+    t.daAvere > 0 && `A parte: da avere ${euro(t.daAvere)}`,
   ].filter((x) => typeof x === 'string')
 
   return (
