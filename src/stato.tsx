@@ -105,6 +105,7 @@ export function StatoProvider({ children }: { children: ReactNode }) {
       const { sezione, calendario } = daCronologia(history.state)
       setFoglio(null)
       mostra(sezione)
+      if (sezione === 'Oggi') setGiorno(oggi()) // il giorno scelto nel Calendario non deve restare su Oggi
       togliVoceFoglio() // Avanti verso un foglio già chiuso
       if (!calendario) return
       setVista(calendario.vista)
