@@ -1,9 +1,9 @@
-import { useId, type CSSProperties } from 'react'
+import { useId, type CSSProperties, type ReactNode } from 'react'
 import { percento } from '../analisi'
 import { euro } from '../format'
 
 /** Barre orizzontali: classi b-in (entrate) e b-out (uscite). */
-export function Barre({ righe }: { righe: { label: string; valori: { v: number; cls: string }[]; testo: string }[] }) {
+export function Barre({ righe }: { righe: { label: string; valori: { v: number; cls: string }[]; testo: ReactNode }[] }) {
   const max = Math.max(1, ...righe.flatMap((r) => r.valori.map((x) => Math.abs(x.v))))
   if (!righe.length) return <p className="vuoto">Nessun dato.</p>
   return (

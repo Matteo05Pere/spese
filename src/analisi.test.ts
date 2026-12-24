@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { categorieConDelta, periodoPrecedente, serieCumulata, spostaPeriodo, statistiche, stimaFineMese, testoIntervallo, uscitePerMese, variazione, type Periodo } from './analisi'
+import { categorieConDelta, periodoPrecedente, serieCumulata, spostaPeriodo, statistiche, stimaFineMese, testoIntervallo, serieMensile, variazione, type Periodo } from './analisi'
 import type { Movimento } from './types'
 
 let n = 0
@@ -129,8 +129,8 @@ it('categorieConDelta: quota su tutto il periodo, confronto solo a pari giorno',
   expect(categorieConDelta([], [], [])).toEqual([])
 })
 
-it('uscitePerMese: mesi vuoti compresi, per anno oltre i 24 mesi', () => {
+it('serieMensile: mesi vuoti compresi, per anno oltre i 24 mesi', () => {
   const movs = [mov('2025-12-31', 10), mov('2026-02-01', 20), mov('2026-02-02', 5, { tipo: 'entrata' })]
-  expect(uscitePerMese(movs, '2025-12-31', '2026-02-28')).toEqual([{ chiave: '2025-12', uscite: 10 }, { chiave: '2026-01', uscite: 0 }, { chiave: '2026-02', uscite: 20 }])
-  expect(uscitePerMese(movs, '2024-01-01', '2026-02-28')).toEqual([{ chiave: '2024', uscite: 0 }, { chiave: '2025', uscite: 10 }, { chiave: '2026', uscite: 20 }])
+  expect(serieMensile(movs, '2025-12-31', '2026-02-28')).toEqual([{ chiave: '2025-12', v: 10 }, { chiave: '2026-01', v: 0 }, { chiave: '2026-02', v: 20 }])
+  expect(serieMensile(movs, '2024-01-01', '2026-02-28')).toEqual([{ chiave: '2024', v: 0 }, { chiave: '2025', v: 10 }, { chiave: '2026', v: 20 }])
 })
