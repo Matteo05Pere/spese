@@ -4,12 +4,12 @@ import App from './App'
 import { ToastProvider } from './components/Toast'
 import './index.css'
 import { StatoProvider } from './stato'
-import { idbStorage } from './storage'
+import { cloud } from './cloud-app'
 import { StoreProvider } from './store'
 import { applicaTema, leggiTema } from './tema'
 
 applicaTema(leggiTema())
-const storage = idbStorage()
+const storage = cloud.storage
 navigator.storage?.persist?.() // chiede al browser di non cancellare i dati se serve spazio
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
