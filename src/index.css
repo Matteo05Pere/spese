@@ -387,7 +387,10 @@ button.oggi-elimina { background:color-mix(in srgb, var(--out) 11%, var(--card))
 .ana-linea .ana-punto { stroke-width:10 } .ana-linea .ana-alone { stroke-width:24; stroke-opacity:.25 }
 .ana-su { stop-color:var(--p); stop-opacity:.22 } .ana-giu { stop-color:var(--p); stop-opacity:0 }
 .ana-asse { display:flex; justify-content:space-between; margin-top:6px; font-size:var(--f-nota); font-weight:500; color:var(--g-mut) }
-.ana-mesi .barre { gap:10px 12px } .ana-mesi .lab { color:var(--g-mut); font-weight:500 } .ana-mesi .barre i { background:var(--g-barra) } .ana-mesi .bb { border-radius:5px; background:var(--g-binario) } .ana-mesi .barre .ana-corrente { background:var(--p) }
+.ana-filtri { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px } .ana-filtri label { flex:1 1 9rem; min-width:0 }
+.ana-totali { display:flex; flex-wrap:wrap; gap:4px 16px; font-size:.875rem } .ana-totali i { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:3px }
+.ana-mesi .barre .val span { display:block }
+.ana-mesi .segmenti { max-width:none; margin-top:0 } .ana-mesi .segmenti span { padding:0 4px; font-size:.875rem }
 /* tre numeri sul ritmo di spesa: valore sopra, nome sotto */
 .ana-ritmo { padding:16px 18px } .ana-ritmo dl { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(5.25rem,100%), 1fr)); gap:12px 14px; margin:0 } .ana-ritmo dl div { display:flex; flex-direction:column-reverse; justify-content:flex-end; min-width:0 }
 .ana-ritmo dt { font-size:var(--f-nota); line-height:1.3; color:var(--mut) } .ana-ritmo dd { margin:0 0 2px; font-size:1.125rem; font-weight:700; letter-spacing:-.02em; overflow-wrap:anywhere } .ana-ritmo dd small { font-size:var(--f-nota); font-weight:500; letter-spacing:0; color:var(--mut) }
@@ -411,7 +414,7 @@ button.oggi-elimina { background:color-mix(in srgb, var(--out) 11%, var(--card))
 @media (min-width:900px) { .ana-periodi { margin-inline:-4px; padding-inline:4px } .ana-frecce { justify-content:flex-start } .ana-frecce h2 { flex:0 1 auto; margin-right:8px } .ana-tela { height:200px } .ana-eroe { padding:22px 26px } }
 @media (forced-colors: active) {
   .ana-barra, .ana-linea svg, .ana-divisa, .ana-parti i { forced-color-adjust:none }
-  .ana-barra { background:Canvas; border:1px solid CanvasText } .ana-barra i { background:CanvasText } .ana-linea path[class] { stroke:CanvasText } .ana-mesi .barre i { background:CanvasText } .ana-su, .ana-giu { stop-color:Canvas }
+  .ana-barra { background:Canvas; border:1px solid CanvasText } .ana-barra i { background:CanvasText } .ana-linea path[class] { stroke:CanvasText } .ana-su, .ana-giu { stop-color:Canvas }
   .ana-divisa, .ana-parti { --p:CanvasText; --ctl:GrayText; --warn:CanvasText; --mut:CanvasText; --card:Canvas }
 }
 

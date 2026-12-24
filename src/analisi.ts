@@ -1,4 +1,4 @@
-import { filtra, giorniAZero, mediaGiornaliera, perCategoria, perGiorno, totali } from './calc'
+import { filtra, giorniAZero, mediaGiornaliera, perCategoria, perGiorno, totali, type Filtro } from './calc'
 import { addGiorni, dataValida, fmtData, giorniNelMese, giorniTra, MESI, parseData } from './date'
 import { euro, meseBreve } from './format'
 import type { Movimento } from './types'
@@ -154,17 +154,17 @@ export function categorieConDelta(movs: Movimento[], pari: Movimento[], prec: Mo
   return perCategoria(movs).map((c) => ({ ...c, perc: (c.totale / tot) * 100, v: prec && variazione(ora.get(c.categoria) ?? 0, prima.get(c.categoria) ?? 0) }))
 }
 
-/** Uscite di ogni mese da `da` ad `a`, anche quelli vuoti; oltre i 24 mesi, di ogni anno. */
-export function uscitePerMese(movs: Movimento[], da: string, a: string): { chiave: string; uscite: number }[] {
+/** Somma per ogni mese da `da` ad `a` (anche quelli vuoti; oltre i 24 mesi, per anno) dei movimenti che passano il filtro. */
+export function serieMensile(movs: Movimento[], da: string, a: string, f: Filtro = { tipo: 'uscita' }): { chiave: string; v: number }[] {
   const mesi: string[] = []
   for (let m = da.slice(0, 7); m <= a.slice(0, 7); m = spostaMese(m, 1)) mesi.push(m)
   const chiavi = mesi.length > 24 ? [...new Set(mesi.map((m) => m.slice(0, 4)))] : mesi
   const g: Record<string, number> = {}
-  for (const m of filtra(movs, { da, a, tipo: 'uscita' })) {
+  for (const m of filtra(movs, { ...f, da, a })) {
     const k = m.data.slice(0, chiavi[0].length)
     g[k] = (g[k] ?? 0) + m.importo
   }
-  return chiavi.map((chiave) => ({ chiave, uscite: g[chiave] ?? 0 }))
+  return chiavi.map((chiave) => ({ chiave, v: g[chiave] ?? 0 }))
 }
 
 export const percento = (p: number) => (p > 0 && p < 1 ? '<1%' : `${Math.round(p)}%`)

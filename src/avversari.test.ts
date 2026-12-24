@@ -233,7 +233,7 @@ describe('7 prestazioni su 10.000', () => {
   const tanti = fromCsv(H + Array.from({ length: 10000 }, (_, i) => `2026-01-01,1,uscita,Carta,cat${i},x`).join('\n'))
   const casi: [string, () => unknown][] = [
     ['parseRapido', () => p('5 nota 12 carta', l)], ['frequenti', () => frequenti(l, O)], ['filtra', () => filtra(l, { testo: 'nota 6' })], ['fromJson', () => fromJson(toJson(d))], ['toCsv', () => toCsv(l)], ['fromCsv', () => fromCsv(csv)],
-    ['unisciCsv 11 cat', () => unisciCsv(d, l)], ['unisciCsv 10.000 cat diverse', () => unisciCsv(d, tanti)], ['serie 92gg', () => A.serieCumulata(l, '2026-10-01', O)], ['uscitePerMese', () => A.uscitePerMese(l, '2022-01-01', O)], ['statistiche', () => A.statistiche(l, '2022-01-01', O, O)], ['primiGiorni', () => primiGiorni(l, 31)], ['rinomina', () => rinominaVoce(d, 'categoria', 'Benzina', 'X')], ['totali', () => totali(l)],
+    ['unisciCsv 11 cat', () => unisciCsv(d, l)], ['unisciCsv 10.000 cat diverse', () => unisciCsv(d, tanti)], ['serie 92gg', () => A.serieCumulata(l, '2026-10-01', O)], ['serieMensile', () => A.serieMensile(l, '2022-01-01', O)], ['statistiche', () => A.statistiche(l, '2022-01-01', O, O)], ['primiGiorni', () => primiGiorni(l, 31)], ['rinomina', () => rinominaVoce(d, 'categoria', 'Benzina', 'X')], ['totali', () => totali(l)],
   ]
   it.each(casi)('%s', (nome, f) => { f(); const t = performance.now(); f(); const ms = performance.now() - t; expect(ms, nome).toBeLessThan(1500) })
 })

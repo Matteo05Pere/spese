@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { categorieConDelta, intervallo, nomeConfronto, percento, periodoPrecedente, primaData, serieCumulata, spostaPeriodo, statistiche, stimaFineMese, testoIntervallo, uscitePerMese, variazione, type Periodo, type TipoPeriodo } from '../analisi'
+import { categorieConDelta, intervallo, nomeConfronto, percento, periodoPrecedente, primaData, serieCumulata, spostaPeriodo, statistiche, stimaFineMese, testoIntervallo, serieMensile, variazione, type Periodo, type TipoPeriodo } from '../analisi'
 import { statoBudget, type StatoBudget, type VoceBudget } from '../budget'
 import { filtra, topSpese, totali } from '../calc'
 import { coloreCategoria } from '../categorie-stile'
@@ -9,6 +9,7 @@ import { Icona, Portafoglio } from '../components/Icone'
 import { addGiorni, dataValida, giorniTra, oggi } from '../date'
 import { dataBreve, euro, meseBreve } from '../format'
 import { useStato } from '../stato'
+import { Segmenti } from '../components/Segmenti'
 import { useStore } from '../store'
 
 const CHIP: [TipoPeriodo, string][] = [
@@ -185,7 +186,7 @@ export function Analisi() {
           <section className="card-eroe ana-eroe" aria-label="Riepilogo">
             <p><small>Uscite</small> <b className="num-eroe">{euro(t.uscite)}</b></p>
             {tx && <p className="ana-confronto"><span className="pill">{testoVariazione(variazione(tp.uscite, tx.uscite))}</span> <small>vs {nomeConfronto(periodo, prec!, g)}</small></p>}
-            {t.uscite > 0 && <Andamento periodo={periodo} da={da} a={a} oggi={g} />}
+            {t.uscite > 0 && !lungoPeriodo(periodo, da, a) && <Andamento periodo={periodo} da={da} a={a} oggi={g} />}
             <div className="ana-secondari">
               <span><small>Entrate</small> <b>{euro(t.entrate)}</b></span> <span><small>Saldo</small> <b>{euro(t.saldo)}</b></span>
             </div>
@@ -212,6 +213,8 @@ export function Analisi() {
           {!budget && comePaghi}
         </div>
       </div>
+
+      {!invertite && lungoPeriodo(periodo, da, a) && <GraficoMesi da={da} a={a} oggi={g} />}
 
       {movs.length > 0 && t.uscite === 0 && <p className="vuoto">Nessuna spesa in questo periodo.</p>}
       {t.uscite > 0 && (
@@ -287,23 +290,11 @@ function Vuoto({ nome }: { nome: string }) {
   )
 }
 
-/** Fino a tre mesi: linea cumulata contro il periodo prima. Oltre (anno, tutto): barre per mese. */
+/** Linea cumulata contro il periodo prima, per periodi fino a tre mesi. */
 function Andamento({ periodo, da, a, oggi: g }: { periodo: Periodo; da: string; a: string; oggi: string }) {
   const { dati: { movimenti } } = useStore()
   const primo = primaData(movimenti)!
   const n = giorniTra(da, a)
-  if (periodo.tipo === 'anno' || periodo.tipo === 'tutto' || n > 92) {
-    // niente mesi vuoti prima dei primi dati o dopo oggi (salvo movimenti con data futura)
-    const ultimo = filtra(movimenti, { da, a }).reduce((r, m) => (m.data > r ? m.data : r), g < a ? g : a)
-    const mesi = uscitePerMese(movimenti, da > primo ? da : primo, ultimo)
-    const perAnno = mesi[0].chiave.length === 4
-    return (
-      <section className="ana-mesi">
-        <h3>Uscite per {perAnno ? 'anno' : 'mese'}</h3>
-        <Barre righe={mesi.map((m) => ({ label: perAnno ? m.chiave : maiuscola(meseBreve(m.chiave, g)), valori: [{ v: m.uscite, cls: g.startsWith(m.chiave) ? 'ana-corrente' : 'b-out' }], testo: euro(m.uscite) }))} />
-      </section>
-    )
-  }
   const prec = periodoPrecedente(periodo, g)
   const fine = da <= g && g < a ? g : a
   const eMese = periodo.tipo === 'mese' || periodo.tipo === 'mese-scorso'
@@ -319,6 +310,60 @@ function Andamento({ periodo, da, a, oggi: g }: { periodo: Periodo; da: string; 
         ora={{ nome: maiuscola(testoIntervallo(da, fine, g)), valori: serieCumulata(movimenti, da, fine) }}
         prima={cumPrima && (fine < a ? { nome: `${nomePrima}, a pari giorno`, valori: cumPrima, totale: cumPrima[Math.min(giorniTra(da, fine), cumPrima.length) - 1] } : { nome: nomePrima!, valori: cumPrima })}
       />
+    </section>
+  )
+}
+
+/** Anno, tutto e periodi oltre tre mesi vanno nel grafico per mese. */
+const lungoPeriodo = (p: Periodo, da: string, a: string) => p.tipo === 'anno' || p.tipo === 'tutto' || giorniTra(da, a) > 92
+
+const VISTE = [['uscita', 'Uscite'], ['entrata', 'Entrate'], ['confronto', 'Confronto'], ['investimento', 'Investiti']] as const
+const NOMI = { uscita: 'Uscite', entrata: 'Entrate', investimento: 'Investiti' } as const
+
+/** Barre per mese (per anno oltre i 24 mesi), filtrabili per tipo, categoria e metodo. */
+function GraficoMesi({ da, a, oggi: g }: { da: string; a: string; oggi: string }) {
+  const { dati: { movimenti } } = useStore()
+  const [vista, setVista] = useState<(typeof VISTE)[number][0]>('uscita')
+  const [categoria, setCategoria] = useState('')
+  const [metodo, setMetodo] = useState('')
+  const nelPeriodo = filtra(movimenti, { da, a })
+  if (!nelPeriodo.length) return null
+  // niente mesi vuoti prima dei primi dati o dopo oggi (salvo movimenti con data futura)
+  const primo = primaData(movimenti)!
+  const fine = nelPeriodo.reduce((r, m) => (m.data > r ? m.data : r), g < a ? g : a)
+  const tipi = vista === 'confronto' ? (['entrata', 'uscita'] as const) : ([vista] as const)
+  const serie = tipi.map((tipo) => serieMensile(movimenti, da > primo ? da : primo, fine, { tipo, categoria, metodo }))
+  const somme = serie.map((x) => x.reduce((s, m) => s + m.v, 0))
+  const perAnno = serie[0][0].chiave.length === 4
+  const cls = (i: number) => (tipi[i] === 'entrata' ? 'b-in' : 'b-out')
+  const scelta = (nome: string, k: 'categoria' | 'metodo', valore: string, onCambia: (v: string) => void, tutte: string) => (
+    <label>{nome}
+      <select value={valore} onChange={(e) => onCambia(e.target.value)}>
+        <option value="">{tutte}</option>
+        {/* la voce scelta resta in elenco anche se nel nuovo periodo non c'è */}
+        {[...new Set([...nelPeriodo.map((m) => m[k]), ...(valore ? [valore] : [])])].sort((x, y) => x.localeCompare(y, 'it')).map((v) => <option key={v}>{v}</option>)}
+      </select>
+    </label>
+  )
+  return (
+    <section>
+      <header className="titolo-sezione"><h3>Grafico per {perAnno ? 'anno' : 'mese'}</h3></header>
+      <div className="card ana-mesi">
+        <Segmenti etichetta="Cosa mostrare" valori={VISTE} valore={vista} onCambia={setVista} />
+        <div className="ana-filtri">
+          {scelta('Categoria', 'categoria', categoria, setCategoria, 'Tutte')}
+          {scelta('Metodo', 'metodo', metodo, setMetodo, 'Tutti')}
+        </div>
+        <p className="ana-totali" aria-live="polite">
+          {tipi.map((t, i) => <span key={t}>{vista === 'confronto' && <i className={cls(i)} aria-hidden="true" />}{NOMI[t]} <b>{euro(somme[i])}</b></span>)}
+          {vista === 'confronto' ? <span>Saldo <b>{euro(somme[0] - somme[1])}</b></span> : !perAnno && <span>Media al mese <b>{euro(Math.round(somme[0] / serie[0].length))}</b></span>}
+        </p>
+        <Barre righe={serie[0].map((m, r) => ({
+          label: perAnno ? m.chiave : maiuscola(meseBreve(m.chiave, g)),
+          valori: serie.map((x, i) => ({ v: x[r].v, cls: cls(i) })),
+          testo: serie.map((x, i) => <span key={i}>{vista === 'confronto' && <span className="sr-only">{NOMI[tipi[i]]} </span>}{euro(x[r].v)}</span>),
+        }))} />
+      </div>
     </section>
   )
 }
