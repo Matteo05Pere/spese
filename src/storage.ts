@@ -14,6 +14,14 @@ export interface Storage {
    * `fn` è sincrona e non modifica `d`; le parti restituite con lo stesso riferimento non vengono riscritte.
    */
   trasforma(fn: (d: Dati) => Dati): Promise<Dati>
+  /** Ciò che cloud e dispositivo avevano in comune all'ultima sincronizzazione. Sta nello stesso DB dei dati: se spariscono loro sparisce anche lui. */
+  leggiBase(): Promise<Base | undefined>
+  scriviBase(b: Base): Promise<void>
+}
+
+export interface Base {
+  utente: string
+  righe: Record<string, string> // chiave -> valore in JSON canonico
 }
 
 /** La nota da salvare quando si è partiti da `base` e nel DB ora c'è `attuale`: se un'altra scheda l'ha cambiata si tengono entrambi i testi. */
@@ -25,6 +33,7 @@ export function unisciNota(base: string | undefined, attuale: string, nuovo: str
 }
 
 export function memoryStorage(): Storage {
+  let base: Base | undefined
   let d: Dati = { movimenti: [], note: {}, impostazioni: structuredClone(IMPOSTAZIONI_DEFAULT) }
   return {
     load: async () => structuredClone(d),
@@ -47,6 +56,8 @@ export function memoryStorage(): Storage {
       d = structuredClone(n)
     },
     trasforma: async (fn) => structuredClone((d = structuredClone(fn(d)))),
+    leggiBase: async () => structuredClone(base),
+    scriviBase: async (b) => void (base = structuredClone(b)),
   }
 }
 
@@ -138,5 +149,11 @@ export function idbStorage(nome = 'spese'): Storage {
       await fine(t)
     },
     replaceAll: async (d) => void (await trasforma(() => d)),
+    leggiBase: async () => req((await tx(['meta'], 'readonly')).objectStore('meta').get('sync') as IDBRequest<Base | undefined>),
+    async scriviBase(b) {
+      const t = await tx(['meta'], 'readwrite')
+      t.objectStore('meta').put(b, 'sync')
+      await fine(t)
+    },
   }
 }

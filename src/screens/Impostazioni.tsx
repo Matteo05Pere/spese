@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { version } from '../../package.json'
 import { fromCsv, fromJson, stessoNome, toCsv, toJson, unisciCsv } from '../backup'
 import { scriviBozza, giorniConBozza } from '../bozze'
+import { cloud } from '../cloud-app'
+import { Cloud } from '../components/Cloud'
 import { aggiungiVoce, conBudget, eliminaVoce, nomiDi, rinominaVoce, type Voce as Chiave } from '../budget'
 import { IconaCategoria } from '../components/IconaCategoria'
 import { Icona, Marchio, type NomeIcona } from '../components/Icone'
@@ -26,7 +28,7 @@ export function Impostazioni() {
   const statoBudget = [b?.totale && `${euro(b.totale)} al mese`, conLimite && quanti(conLimite, 'categoria', 'categorie')].filter(Boolean).join(' · ')
   return (
     <div className="colonne">
-      <div className="lato"><Backup /></div>
+      <div className="lato"><Backup /><Cloud /></div>
       <div>
         <div className="riquadro imp-gruppo">
           <Sezione icona="obiettivo" titolo="Budget" stato={statoBudget || 'Nessuno'}><FormBudget /></Sezione>
@@ -109,7 +111,7 @@ function Backup() {
   }
   const ripristina = async (testo: string) => {
     const d: Dati = fromJson(testo)
-    if (!confirm(`Questo SOSTITUISCE tutti i dati attuali con quelli del file (${quanti(d.movimenti.length, 'movimento', 'movimenti')}). Continuare?`)) return
+    if (!confirm(`Questo SOSTITUISCE tutti i dati attuali con quelli del file (${quanti(d.movimenti.length, 'movimento', 'movimenti')}).${cloud.stato().ultima ? ' Vale anche per il cloud e gli altri dispositivi.' : ''} Continuare?`)) return
     const ok = await trasforma(() => d)
     if (ok) giorniConBozza().forEach((g) => scriviBozza(g, null)) // una nota rimasta in sospeso non deve sovrascrivere quelle ripristinate
     mostra({ testo: ok ? 'Backup ripristinato' : "Ripristino non riuscito: i dati attuali sono rimasti com'erano" })
@@ -350,7 +352,7 @@ function Informazioni() {
           <div><dt>Memoria protetta</dt><dd>{protetti === undefined ? 'non si sa' : protetti ? 'sì' : 'no'}</dd></div>
         </dl>
       </div>
-      <p className="imp-testo imp-nota">I dati stanno solo su questo dispositivo, in questo browser. {protetti ? 'Il browser non li cancella da solo, ma' : 'Se manca spazio il browser potrebbe cancellarli:'} fai un backup ogni tanto.</p>
+      <p className="imp-testo imp-nota">I dati stanno in questo browser e, se hai fatto l’accesso, anche nel cloud. {protetti ? 'Il browser non li cancella da solo, ma' : 'Se manca spazio il browser potrebbe cancellarli:'} fai un backup ogni tanto.</p>
     </section>
   )
 }
