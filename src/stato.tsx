@@ -174,6 +174,16 @@ export function StatoProvider({ children }: { children: ReactNode }) {
       : iniziale
     setFoglio({ data: dataNuovo(sezione, vista, giorno, mese, oggi()), ...base })
   }
+  // scorciatoia "Nuova spesa" (?nuovo); il parametro si toglie, così ricaricando non si riapre
+  useEffect(() => {
+    if (!new URLSearchParams(location.search).has('nuovo')) return
+    // rimandato: in StrictMode il doppio montaggio chiuderebbe il foglio appena aperto
+    const t = setTimeout(() => {
+      history.replaceState(history.state, '', location.pathname)
+      apriFoglio()
+    })
+    return () => clearTimeout(t)
+  }, [])
   const chiudiFoglio = () => {
     if (!foglio) return
     setFoglio(null)
