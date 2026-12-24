@@ -1,8 +1,19 @@
 import { createClient } from '@supabase/supabase-js'
 import { canonico, type Remoto, type Righe } from './sync'
 
+const REF = 'aqnmrbvxizddtxvkdlrt'
+
 // Valori pubblici per natura (finiscono nell'app pubblicata): i dati li protegge la RLS. Mai la chiave service_role.
-export const supabase = createClient('https://aqnmrbvxizddtxvkdlrt.supabase.co', 'sb_publishable_BXUoF86ZIWT88SxUrqpk3w_dwe9Smvw')
+export const supabase = createClient(`https://${REF}.supabase.co`, 'sb_publishable_BXUoF86ZIWT88SxUrqpk3w_dwe9Smvw')
+
+/** C'è un accesso salvato su questo dispositivo? Vale anche offline, quando il token scaduto non si può rinnovare. */
+export const haSessione = () => {
+  try {
+    return !!localStorage.getItem(`sb-${REF}-auth-token`)
+  } catch {
+    return false
+  }
+}
 
 const PAGINA = 1000 // il server non dà più righe di così per richiesta
 const ok = <T extends { error: { message: string } | null }>(r: T) => {

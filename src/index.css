@@ -423,6 +423,7 @@ button.oggi-elimina { background:color-mix(in srgb, var(--out) 11%, var(--card))
 .imp-azioni .imp-esporta { background:var(--g-t); color:var(--g-bottone); font-weight:700 } .imp-azioni button:focus-visible { outline-color:var(--g-t) }
 /* gruppo di righe che si aprono sul posto */
 .imp-cloud { padding:12px 16px 16px } .imp-cloud form, .imp-cloud label { display:grid; gap:6px } .imp-cloud form { gap:12px } .imp-azioni-cloud { display:flex; flex-wrap:wrap; gap:8px }
+.porta { max-width:24rem; margin:0 auto; padding:calc(32px + env(safe-area-inset-top)) 16px 32px } .porta .imp-cloud > .link { display:block; margin:8px auto 0 }
 .imp-gruppo { margin:12px 0 } .imp-sez summary { display:flex; align-items:center; gap:14px; padding-left:16px; list-style:none; cursor:pointer } .imp-sez summary::-webkit-details-marker { display:none } .imp-sez summary:focus-visible { outline-offset:-3px; border-radius:var(--r-card) }
 .imp-riga { flex:1; min-width:0; min-height:60px; display:flex; flex-wrap:wrap; align-items:center; gap:0 10px; padding:8px 40px 8px 0; position:relative } .imp-riga h2 { flex:1 0 auto; max-width:100%; margin:0; font-size:1rem; font-weight:600; letter-spacing:-.005em; overflow-wrap:anywhere } .imp-riga > span { min-width:0; overflow-wrap:anywhere; font-size:.875rem; color:var(--mut) }
 .imp-riga .ico { position:absolute; right:14px; top:calc(50% - 9px); color:var(--mut); transition:transform var(--moto) } .imp-sez[open] .imp-riga > .ico { transform:rotate(90deg) }
