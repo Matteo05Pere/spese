@@ -50,11 +50,12 @@ export function Icona({ nome, dim = 24, piena }: { nome: NomeIcona; dim?: number
   )
 }
 
-/** Marchio: tre barre in crescita, le stesse della scheda in cima a Oggi. */
+/** Marchio: la ciambella con lo spicchio staccato di public/icon.svg; i colori del toast la invertono in scuro. */
 export const Marchio = () => (
-  <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-    <rect width="34" height="34" rx="11" fill="var(--p)" />
-    <path d="M11 18v5M17 14v9M23 10v13" stroke="var(--p-on)" strokeWidth="3.5" strokeLinecap="round" />
+  <svg width="34" height="34" viewBox="0 0 512 512" aria-hidden="true">
+    <rect width="512" height="512" rx="116" fill="var(--toast)" />
+    <path d="M229.6 135.9A123 123 0 1 0 376.1 282.4" fill="none" stroke="var(--toast-t)" strokeWidth="66" />
+    <path d="M282 108A144 144 0 0 1 404 230L282 230Z" fill="var(--toast-a)" stroke="var(--toast-a)" strokeWidth="14" strokeLinejoin="round" />
   </svg>
 )
 
