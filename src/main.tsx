@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import { Porta } from './components/Cloud'
 import { ToastProvider } from './components/Toast'
 import './index.css'
 import { StatoProvider } from './stato'
@@ -13,12 +14,14 @@ const storage = cloud.storage
 navigator.storage?.persist?.() // chiede al browser di non cancellare i dati se serve spazio
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <StoreProvider storage={storage}>
-      <StatoProvider>
-        <ToastProvider>
-          <App />
-        </ToastProvider>
-      </StatoProvider>
-    </StoreProvider>
+    <Porta>
+      <StoreProvider storage={storage}>
+        <StatoProvider>
+          <ToastProvider>
+            <App />
+          </ToastProvider>
+        </StatoProvider>
+      </StoreProvider>
+    </Porta>
   </StrictMode>,
 )
