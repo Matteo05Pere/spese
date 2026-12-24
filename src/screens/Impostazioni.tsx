@@ -51,13 +51,13 @@ function Sezione({ icona, titolo, stato, children }: { icona: NomeIcona; titolo:
 }
 
 // L'anteprima mostra i due temi insieme, qualunque sia quello attivo: per questo ha i colori scritti qui (pagina, scheda, righe) e non i token.
-const ANTEPRIMA = { chiaro: ['#f6f5f1', '#ffffff', '#c9c6bc'], scuro: ['#101514', '#28312f', '#5d6a66'] }
+const ANTEPRIMA = { chiaro: ['#f3f4f7', '#ffffff', '#c3c7d1'], scuro: ['#0f1116', '#272b36', '#5f6676'] }
 function Pagina({ di }: { di: 'chiaro' | 'scuro' }) {
   const [pagina, scheda, riga] = ANTEPRIMA[di]
   return (
     <>
       <rect width="84" height="60" fill={pagina} />
-      <rect x="10" y="9" width="64" height="20" rx="6" fill="#0b6c60" /><path d="M17 19h20" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
+      <rect x="10" y="9" width="64" height="20" rx="6" fill="#2436d9" /><path d="M17 19h20" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
       <rect x="10" y="34" width="64" height="40" rx="6" fill={scheda} /><path d="M17 43h26M17 52h18M62 43h5M60 52h7" stroke={riga} strokeWidth="3" strokeLinecap="round" />
     </>
   )

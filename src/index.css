@@ -3,23 +3,23 @@
 :root {
   color-scheme: light dark;
   /* superfici: pagina, scheda, incavo (binari, chip) */
-  --bg:light-dark(#f6f5f1, #101514); --card:light-dark(#ffffff, #1a2120); --card2:light-dark(#efede7, #28312f);
-  --t:light-dark(#1a211f, #eceeea); --mut:light-dark(#5b6360, #a6b0ac); --bd:light-dark(#e6e3db, #2b3432); --ctl:light-dark(#7f8682, #74817d);
+  --bg:light-dark(#f3f4f7, #0f1116); --card:light-dark(#ffffff, #191c24); --card2:light-dark(#e6e8ee, #272b36);
+  --t:light-dark(#12151c, #eceef3); --mut:light-dark(#545b69, #a4abb9); --bd:light-dark(#e3e5eb, #2b303b); --ctl:light-dark(#7b8291, #767e8e);
   /* accento */
-  --p:light-dark(#0b625b, #6ad3c3); --p-on:light-dark(#ffffff, #00332e); --p-soft:light-dark(#ddeee9, #1c403b); --p-on-soft:light-dark(#0a4d47, #a9ecdf);
-  /* il gradiente sta solo sulla scheda eroe e sul pulsante principale; il testo sopra è --g-t (forte) o --g-mut */
-  --grad:linear-gradient(140deg, light-dark(#0a4549, #114a4a), light-dark(#0b6c60, #14655a)); --g-t:#ffffff; --g-mut:#d3ebe5; --g-barra:rgb(255 255 255 / .55); --g-binario:rgb(255 255 255 / .13); --g-allarme:#ffdcd5; --g-bottone:#0a4549; /* testo su un pulsante bianco dentro la scheda eroe */
+  --p:light-dark(#2436d9, #a3adff); --p-on:light-dark(#ffffff, #0a1266); --p-soft:light-dark(#e9ebfb, #262c52); --p-on-soft:light-dark(#1a279f, #d5d9ff);
+  /* scheda eroe: piatta come le altre, si distingue per il numero grande; --g-* sono i colori di ciò che ci sta sopra */
+  --grad:linear-gradient(var(--card), var(--card)); --g-t:var(--t); --g-mut:var(--mut); --g-barra:light-dark(#c9cef3, #3d477f); --g-binario:var(--card2); --g-allarme:var(--out); --g-bottone:var(--card); /* testo su un pulsante pieno --g-t dentro la scheda eroe */
   /* significati: verde = entrata; rosso (--out) = SOLO errore, elimina, budget superato; le uscite sono in --t */
-  --in:light-dark(#1a7040, #7fd39a); --out:light-dark(#b3323a, #f59d97); --warn:light-dark(#8a5200, #ecb765);
-  --dis:light-dark(#e8e6df, #2a3331); --su-dis:light-dark(#5f6663, #9ea9a5);
-  --bar-in:light-dark(#2f9160, #5bb97b); --h1:light-dark(#e4f2ee, #1a322f); --h2:light-dark(#c5e4dc, #1e4641); --h3:light-dark(#9cd1c5, #215b54); --h4:light-dark(#6dbaab, #266f66);
-  --toast:light-dark(#1d2927, #eceeea); --toast-t:light-dark(#ffffff, #1a211f); --toast-a:light-dark(#8be3d5, #0b534d);
-  /* ombre a due strati; in scuro un filo di luce sul bordo al posto dell'ombra */
-  --ombra-card:0 1px 2px light-dark(rgb(52 46 30 / .06), transparent), 0 8px 24px -10px light-dark(rgb(52 46 30 / .14), transparent);
+  --in:light-dark(#0f6b3f, #7fd39a); --out:light-dark(#b3323a, #f59d97); --warn:light-dark(#8a5200, #ecb765);
+  --dis:light-dark(#e3e5eb, #262a34); --su-dis:light-dark(#545b69, #9aa1b0);
+  --bar-in:light-dark(#2f9160, #5bb97b); --h1:light-dark(#e9ebfb, #1c2040); --h2:light-dark(#cdd2f6, #272e5c); --h3:light-dark(#a9b1ef, #333c7c); --h4:light-dark(#8a93e8, #424c9e);
+  --toast:light-dark(#12151c, #eceef3); --toast-t:light-dark(#ffffff, #12151c); --toast-a:light-dark(#a3adff, #2436d9);
+  /* schede piatte; in scuro un filo di luce sul bordo */
+  --ombra-card:0 0 transparent;
   --filo:light-dark(transparent, rgb(255 255 255 / .07));
-  --ombra:0 2px 6px light-dark(rgb(40 36 24 / .10), rgb(0 0 0 / .4)), 0 18px 48px -12px light-dark(rgb(40 36 24 / .32), rgb(0 0 0 / .7));
-  --ombra-p:0 2px 4px light-dark(rgb(10 69 73 / .22), rgb(0 0 0 / .3)), 0 12px 24px -10px light-dark(rgb(11 98 91 / .6), rgb(0 0 0 / .6));
-  --r-campo:14px; --r-card:20px; --r-eroe:24px; --r-foglio:28px;
+  --ombra:0 2px 6px light-dark(rgb(18 21 28 / .10), rgb(0 0 0 / .4)), 0 18px 48px -12px light-dark(rgb(18 21 28 / .32), rgb(0 0 0 / .7));
+  --ombra-p:0 8px 20px -10px light-dark(rgb(36 54 217 / .55), rgb(0 0 0 / .6));
+  --r-campo:14px; --r-card:18px; --r-eroe:18px; --r-foglio:24px; --r-tasto:12px;
   --font:ui-rounded, "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --f-eroe:2.75rem; --f-titolo:1.75rem; --f-sezione:1.125rem; --f-nota:.8125rem; /* 44, 28, 18, 13 px; il resto è 1rem */
   --moto:180ms cubic-bezier(.2,.7,.2,1);
@@ -54,19 +54,19 @@ input, select, textarea { max-width:100%; font-weight:400 }
 textarea { width:100%; resize:vertical }
 ::placeholder { color:var(--mut); opacity:1 }
 [aria-invalid="true"] { border-color:var(--out); box-shadow:0 0 0 1px var(--out) }
-button { min-width:44px; padding-inline:18px; border-radius:999px; background:var(--p); color:var(--p-on); border-color:transparent; font-weight:600; cursor:pointer; touch-action:manipulation; transition:transform var(--moto), background-color var(--moto), box-shadow var(--moto) }
+button { min-width:44px; padding-inline:18px; border-radius:var(--r-tasto); background:var(--p); color:var(--p-on); border-color:transparent; font-weight:600; cursor:pointer; touch-action:manipulation; transition:transform var(--moto), background-color var(--moto), box-shadow var(--moto) }
 button:active { transform:scale(.98) }
 button.sec { background:var(--p-soft); color:var(--p-on-soft) }
 button.icona { display:inline-grid; place-items:center; padding:8px; background:none; color:var(--mut) }
 button.link { padding:10px 8px; background:none; color:var(--p); text-decoration:underline; text-underline-offset:3px }
-.btn-principale { min-height:54px; background:var(--grad) var(--p); color:var(--g-t); font-size:1.0625rem; font-weight:700; box-shadow:var(--ombra-p) }
+.btn-principale { min-height:54px; background:var(--p); color:var(--p-on); font-size:1.0625rem; font-weight:700; box-shadow:var(--ombra-p) }
 /* aria-disabled: come disabled, ma il pulsante che si spegne mentre lo si usa non perde il focus */
 button:is(:disabled, [aria-disabled="true"]) { background:var(--dis); color:var(--su-dis); box-shadow:none; cursor:default; transform:none }
 button.icona:is(:disabled, [aria-disabled="true"]) { background:none }
 .ico { display:block; flex:none }
 /* chip: <button class="chip" aria-pressed> oppure <label class="chip"><input type="radio" class="sr-only"><span>…</span></label> */
 .chips { display:flex; flex-wrap:wrap; gap:8px }
-button.chip, label.chip > span { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 16px; border:1.5px solid transparent; border-radius:999px; background:var(--card2); color:var(--t); font-size:.9375rem; font-weight:500; cursor:pointer; transition:transform var(--moto), background-color var(--moto), color var(--moto) }
+button.chip, label.chip > span { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 16px; border:1.5px solid transparent; border-radius:var(--r-tasto); background:var(--card2); color:var(--t); font-size:.9375rem; font-weight:500; cursor:pointer; transition:transform var(--moto), background-color var(--moto), color var(--moto) }
 label.chip { position:relative; display:inline-flex }
 button.chip[aria-pressed="true"], .chip > input:checked + span { background:var(--p-soft); color:var(--p-on-soft); border-color:var(--p); font-weight:600 }
 label.chip > span:active { transform:scale(.98) }
@@ -74,16 +74,16 @@ label.chip > span:active { transform:scale(.98) }
 .chip .icona-cat { width:1.75rem; height:1.75rem; margin-left:-8px; font-size:.8125rem }
 /* etichetta piccola che non si tocca: <span class="pill"> ; tinta di categoria con class="pill colore-cat" */
 .pill { display:inline-flex; align-items:center; gap:4px; padding:2px 10px; border-radius:999px; background:var(--tinta, var(--p-soft)); color:var(--c, var(--p-on-soft)); font-size:.75rem; font-weight:600 }
-.segmenti { display:flex; flex-wrap:wrap; gap:4px; padding:4px; border-radius:26px; background:var(--card2); margin:8px 0 }
+.segmenti { display:flex; flex-wrap:wrap; gap:4px; padding:4px; border-radius:var(--r-campo); background:var(--card2); margin:8px 0 }
 .segmenti label { position:relative; flex:1 0 auto }
-.segmenti span { display:grid; place-items:center; min-height:44px; padding:0 12px; border:1.5px solid transparent; border-radius:999px; color:var(--mut); font-size:.9375rem; font-weight:600; text-align:center; cursor:pointer; transition:background-color var(--moto), color var(--moto) }
+.segmenti span { display:grid; place-items:center; min-height:44px; padding:0 12px; border:1.5px solid transparent; border-radius:11px; color:var(--mut); font-size:.9375rem; font-weight:600; text-align:center; cursor:pointer; transition:background-color var(--moto), color var(--moto) }
 .segmenti input:checked + span { background:var(--card); color:var(--p); border-color:var(--p); box-shadow:var(--ombra-card) }
 
 /* ==== CONTENITORI ==== */
 .card { display:block; margin:12px 0; padding:18px; background:var(--card); border:1px solid var(--filo); border-radius:var(--r-card); box-shadow:var(--ombra-card) } /* in chiaro il bordo compare solo con i colori forzati */
 label.card { display:flex }
 .card > h3:first-child { margin-top:0 }
-.card-eroe { margin:12px 0; padding:18px 20px; border:1px solid transparent; border-radius:var(--r-eroe); background:var(--grad) border-box; color:var(--g-t); box-shadow:var(--ombra-p) } .card-eroe small { font-size:var(--f-nota); font-weight:500; color:var(--g-mut) }
+.card-eroe { margin:12px 0; padding:18px 20px; border:1px solid var(--filo); border-radius:var(--r-eroe); background:var(--grad) border-box; color:var(--g-t); box-shadow:var(--ombra-card) } .card-eroe small { font-size:var(--f-nota); font-weight:500; color:var(--g-mut) }
 .num-eroe { display:block; font-size:min(var(--f-eroe), 13vw); /* 13vw: con il testo al 200% resta nello schermo */ font-weight:700; line-height:1.1; letter-spacing:-.03em; overflow-wrap:anywhere; font-variant-numeric:tabular-nums }
 /* titolo di un gruppo: a sinistra il nome, a destra un totale o un link */
 .titolo-sezione, .gruppo-testa { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; margin:24px 4px 10px; font-size:.875rem; color:var(--mut) }
@@ -105,7 +105,7 @@ label.card { display:flex }
 .lista small { font-size:var(--f-nota); color:var(--mut) }
 .importo { white-space:nowrap; font-weight:650; letter-spacing:-.01em }
 .colore-cat { --c:light-dark(var(--c-chiaro), var(--c-scuro)); --tinta:light-dark(color-mix(in srgb, var(--c-chiaro) 14%, #ffffff), color-mix(in srgb, var(--c-scuro) 20%, #1a2120)) }
-.icona-cat { flex:none; display:grid; place-items:center; width:2.75rem; height:2.75rem; border-radius:50%; font-size:1.125rem; font-weight:700; line-height:1; background:var(--tinta); color:var(--c) } .icona-cat .ico { width:54%; height:54% }
+.icona-cat { flex:none; display:grid; place-items:center; width:2.75rem; height:2.75rem; border-radius:var(--r-tasto); font-size:1.125rem; font-weight:700; line-height:1; background:var(--tinta); color:var(--c) } .icona-cat .ico { width:54%; height:54% }
 /* elenco in una scheda sola: <ul class="lista riquadro"><li><button class="riga">icona, .riga-corpo(.riga-testo, .importo) */
 .riquadro { overflow:hidden; background:var(--card); border:1px solid var(--filo); border-radius:var(--r-card); box-shadow:var(--ombra-card) }
 .riga { display:flex; align-items:stretch; gap:14px; width:100%; padding:0 0 0 16px; background:none; border:0; border-radius:0; color:var(--t); font-weight:400; text-align:left } .riga > .icona-cat { align-self:center }
@@ -140,10 +140,10 @@ main { max-width:640px; margin:0 auto }
 .barra button { flex:1 1 0; display:grid; place-content:center; justify-items:center; gap:2px; min-height:4.25rem; padding:4px 0; background:none; border:0; border-radius:0; color:var(--mut); font-size:min(.6875rem, 3.4vw); font-weight:600 } /* 3.4vw: con il testo al 200% le voci restano su una riga e --barra è giusta */
 .barra button:nth-of-type(3) { margin-left:72px } /* posto del pulsante + */
 .barra .ico { box-sizing:content-box; padding:3px 15px; border-radius:999px; transition:background-color var(--moto) }
-.barra button[aria-current] { color:var(--p); font-weight:700 } .barra button[aria-current] .ico { background:var(--p-soft); color:var(--p-on-soft) }
+.barra button[aria-current] { color:var(--p); font-weight:700 } .barra button[aria-current] .ico { stroke-width:2.2 }
 .barra button:focus-visible { outline-offset:-3px; border-radius:16px }
 .marchio { display:none }
-.fab { position:fixed; z-index:3; left:50%; margin-left:-30px; bottom:calc(var(--barra) - 38px); display:grid; place-items:center; width:60px; height:60px; padding:0; border-radius:50%; outline:5px solid var(--bg) } .fab span { display:none }
+.fab { position:fixed; z-index:3; left:50%; margin-left:-30px; bottom:calc(var(--barra) - 38px); display:grid; place-items:center; width:60px; height:60px; padding:0; border-radius:18px; outline:5px solid var(--bg) } .fab span { display:none }
 .fab:focus-visible { outline:3px solid var(--p); outline-offset:3px }
 
 /* ==== FOGLIO ==== */
@@ -190,7 +190,7 @@ main { max-width:640px; margin:0 auto }
   main { max-width:1072px }
   .barra { padding:24px 14px 96px } .barra button { gap:12px; padding:4px 14px; font-size:1rem }
   .marchio { display:flex; align-items:center; gap:10px; margin:0 0 20px; padding:0 10px; font-size:1.25rem; font-weight:700; letter-spacing:-.025em; color:var(--t) }
-  .fab { inset:auto auto 24px 14px; margin:0; display:flex; justify-content:center; gap:8px; width:calc(var(--lato) - 28px); height:auto; min-height:52px; border-radius:999px; outline:0 } .fab span { display:inline } /* in fondo alla barra laterale */
+  .fab { inset:auto auto 24px 14px; margin:0; display:flex; justify-content:center; gap:8px; width:calc(var(--lato) - 28px); height:auto; min-height:52px; border-radius:var(--r-campo); outline:0 } .fab span { display:inline } /* in fondo alla barra laterale */
   .toast-zona { right:16px; bottom:24px }
   /* due colonne: contenuto + <div class="lato">; con .filtri-lato la colonna stretta va a sinistra */
   .colonne { display:grid; grid-template-columns:minmax(0,1fr) min(20rem,45%); grid-template-rows:auto 1fr; gap:0 32px; align-items:start }
@@ -226,13 +226,14 @@ main { max-width:640px; margin:0 auto }
 .oggi-colonne > .card-eroe { margin:0 0 16px } .card-eroe p { margin:0 }
 .sette { display:flex; gap:4px; margin:12px 0 14px } .sette span { flex:1; min-width:0; display:grid; gap:5px; justify-items:center; font-size:min(.75rem, 5vw); font-weight:500; color:var(--g-mut) }
 .sette i { display:flex; align-items:flex-end; width:16px; height:48px; border-radius:5px; overflow:hidden; background:var(--g-binario) } .sette i::before { content:""; width:100%; height:var(--q); background:var(--g-barra); border-radius:5px; transition:height .22s cubic-bezier(.2,.8,.2,1) }
-.sette .ora { font-weight:700; color:var(--g-t) } .sette .ora i::before { background:var(--g-t) }
+.sette .ora { font-weight:700; color:var(--g-t) } .sette .ora i::before { background:var(--p) }
+.oggi-colonne > .card-eroe .num-eroe { font-size:min(3.25rem, 13vw) }
 .oggi-periodi { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(7.5rem,100%), 1fr)); gap:8px 16px }
 .oggi-periodi b { display:block; font-size:1.1875rem; letter-spacing:-.02em; font-variant-numeric:tabular-nums }
 .oggi-budget { margin-top:12px } .oggi-budget i { display:block; height:6px; margin-bottom:6px; border-radius:3px; overflow:hidden; background:var(--g-binario) } .oggi-budget i::before { content:""; display:block; width:var(--q); height:100%; border-radius:3px; background:var(--g-t) }
 .oggi-budget small { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 12px; font-variant-numeric:tabular-nums } .oggi-budget.superato i::before { background:var(--g-allarme) } .oggi-budget.superato small span:first-child { color:var(--g-allarme); font-weight:700 }
 /* campo rapido: una pillola sola con l'invio dentro */
-.rapido { display:flex; align-items:center; gap:4px; padding:5px 5px 5px 16px; border:1.5px solid var(--ctl); border-radius:999px; background:var(--card); box-shadow:var(--ombra-card); transition:border-color var(--moto) } .rapido > .ico { color:var(--p) }
+.rapido { display:flex; align-items:center; gap:4px; padding:5px 5px 5px 16px; border:1.5px solid var(--ctl); border-radius:16px; background:var(--card); box-shadow:var(--ombra-card); transition:border-color var(--moto) } .rapido > .ico { color:var(--p) }
 .rapido:focus-within { border-color:var(--p); box-shadow:0 0 0 3px var(--p-soft) } .rapido input { flex:1; min-height:46px; padding:0 8px; border:0; background:none; font-size:1.0625rem; outline:none }
 .rapido button { display:grid; place-items:center; flex:none; width:46px; height:46px; min-height:0; padding:0 }
 .oggi-rapido .anteprima { display:flex; align-items:center; gap:10px; margin:0 8px; min-height:0; overflow-wrap:anywhere } .oggi-rapido .anteprima:not(:empty) { margin-top:10px }
@@ -240,7 +241,7 @@ main { max-width:640px; margin:0 auto }
 .oggi-movs > .card { margin:10px 4px 0; padding:0; border:0; background:none; box-shadow:none } .oggi-movs > .card .sub { margin:0 } .oggi-movs > .card .tot:not(:empty) + .sub { margin-top:6px } .oggi-movs .tot b { font-size:1.0625rem }
 .oggi-movs > .card .tot > :only-child:has(.out) { display:none } /* le uscite sono già il numero grande */
 .oggi-dadare { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; width:100%; border-radius:26px; margin:14px 0 0; padding:6px 14px 6px 6px; background:var(--card2); color:var(--t); font-weight:500; text-align:left } .oggi-dadare > span:not(.tondo) { flex:1 1 7rem; min-width:0 } .oggi-dadare > .ico { color:var(--mut) }
-.tondo { flex:none; display:grid; place-items:center; width:2.25rem; height:2.25rem; border-radius:50%; background:var(--p-soft); color:var(--p-on-soft) }
+.tondo { flex:none; display:grid; place-items:center; width:2.25rem; height:2.25rem; border-radius:10px; background:var(--p-soft); color:var(--p-on-soft) }
 .oggi-nota { margin:16px 0 0; padding:14px 18px 8px } .oggi-nota-testa { display:flex; align-items:center; gap:10px; font-weight:600 } .oggi-nota-testa label { flex:1; font-size:1rem; font-weight:700; color:var(--t) } .oggi-nota-testa span:last-child { font-size:var(--f-nota); font-weight:500; color:var(--mut) }
 .oggi-nota textarea { display:block; field-sizing:content; min-height:48px; max-height:40vh; margin-top:4px; padding:10px 0; border:0; border-radius:0; background:none; line-height:1.5; resize:none; outline:none } .oggi-nota:focus-within { outline:2px solid var(--p) }
 @supports not (field-sizing:content) { .oggi-nota textarea { min-height:5rem } }
@@ -271,7 +272,7 @@ button.oggi-elimina { background:color-mix(in srgb, var(--out) 11%, var(--card))
 
 /* ==== MOVIMENTI ==== (anche filtri) */
 .mov-barra { position:relative; display:flex; margin:4px 0 0 } .mov-barra > .ico { position:absolute; left:18px; top:50%; translate:0 -50%; color:var(--p); pointer-events:none }
-.mov-barra input { flex:1; min-height:56px; padding:0 18px 0 50px; border:1.5px solid var(--ctl); border-radius:999px; font-size:1.0625rem; box-shadow:var(--ombra-card); transition:border-color var(--moto) } .mov-barra input:focus { border-color:var(--p); box-shadow:0 0 0 3px var(--p-soft); outline:2px solid transparent }
+.mov-barra input { flex:1; min-height:56px; padding:0 18px 0 50px; border:1.5px solid var(--ctl); border-radius:var(--r-campo); font-size:1.0625rem; box-shadow:var(--ombra-card); transition:border-color var(--moto) } .mov-barra input:focus { border-color:var(--p); box-shadow:0 0 0 3px var(--p-soft); outline:2px solid transparent }
 .mov-attivi { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 0 } .mov-attivi .chips { display:contents }
 .mov-attivi .chip { max-width:100%; overflow-wrap:anywhere; padding:4px 12px 4px 16px; background:var(--p-soft); color:var(--p-on-soft); text-align:left }
 .mov-apri { display:inline-flex; align-items:center; gap:8px } .mov-apri[aria-expanded="true"] { background:var(--p); color:var(--p-on) }
@@ -382,11 +383,11 @@ button.oggi-elimina { background:color-mix(in srgb, var(--out) 11%, var(--card))
 .ana-linea { margin:0 } .ana-legenda { display:flex; flex-wrap:wrap; gap:2px 16px; font-size:var(--f-nota); color:var(--g-mut) } .ana-legenda svg { margin-right:6px; vertical-align:middle } .ana-legenda b { color:var(--g-t); font-weight:600 }
 .ana-tela { display:block; width:100%; height:132px; margin-top:10px; overflow:visible }
 .ana-linea path { fill:none; vector-effect:non-scaling-stroke; stroke-linejoin:round; stroke-linecap:round }
-.ana-ora { stroke:var(--g-t); stroke-width:2.5 } .ana-prima { stroke:var(--g-mut); stroke-width:1.75; stroke-dasharray:2 5 } .ana-base { stroke:var(--g-barra) }
+.ana-ora { stroke:var(--p); stroke-width:2.5 } .ana-prima { stroke:var(--g-mut); stroke-width:1.75; stroke-dasharray:2 5 } .ana-base { stroke:var(--g-barra) }
 .ana-linea .ana-punto { stroke-width:10 } .ana-linea .ana-alone { stroke-width:24; stroke-opacity:.25 }
-.ana-su { stop-color:var(--g-t); stop-opacity:.34 } .ana-giu { stop-color:var(--g-t); stop-opacity:0 }
+.ana-su { stop-color:var(--p); stop-opacity:.22 } .ana-giu { stop-color:var(--p); stop-opacity:0 }
 .ana-asse { display:flex; justify-content:space-between; margin-top:6px; font-size:var(--f-nota); font-weight:500; color:var(--g-mut) }
-.ana-mesi .barre { gap:10px 12px } .ana-mesi .lab { color:var(--g-mut); font-weight:500 } .ana-mesi .barre i { background:var(--g-barra) } .ana-mesi .bb { border-radius:5px; background:var(--g-binario) } .ana-mesi .barre .ana-corrente { background:var(--g-t) }
+.ana-mesi .barre { gap:10px 12px } .ana-mesi .lab { color:var(--g-mut); font-weight:500 } .ana-mesi .barre i { background:var(--g-barra) } .ana-mesi .bb { border-radius:5px; background:var(--g-binario) } .ana-mesi .barre .ana-corrente { background:var(--p) }
 /* tre numeri sul ritmo di spesa: valore sopra, nome sotto */
 .ana-ritmo { padding:16px 18px } .ana-ritmo dl { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(5.25rem,100%), 1fr)); gap:12px 14px; margin:0 } .ana-ritmo dl div { display:flex; flex-direction:column-reverse; justify-content:flex-end; min-width:0 }
 .ana-ritmo dt { font-size:var(--f-nota); line-height:1.3; color:var(--mut) } .ana-ritmo dd { margin:0 0 2px; font-size:1.125rem; font-weight:700; letter-spacing:-.02em; overflow-wrap:anywhere } .ana-ritmo dd small { font-size:var(--f-nota); font-weight:500; letter-spacing:0; color:var(--mut) }
@@ -475,6 +476,8 @@ button.imp-elimina { background:color-mix(in srgb, var(--out) 11%, var(--card));
   .lav-dentro { display:grid; grid-template-columns:min(20rem,42%) minmax(0,1fr); gap:0 36px; align-items:start; padding:4px 22px 14px } .lav-anno > summary { padding:18px 18px 18px 22px }
   .lav-dentro > :last-child > h4 { margin-top:0 } .lav-mese .lista { margin-inline:0; border-radius:var(--r-campo); overflow:hidden }
 }
+/* l'anno aperto: testata a inchiostro (dopo :hover, che altrimenti la schiarirebbe sotto il testo chiaro) */
+.lav-anno[open] > summary { background:var(--t); color:var(--bg) } .lav-anno[open] > summary :is(small, .ico, .importo) { color:inherit } .lav-anno[open] > summary:focus-visible { outline-color:var(--bg) }
 /* foglio: i campi del lavoro in un incavo, così si leggono come un gruppo */
 .oggi-form .lav-campi { padding:14px 16px 16px; border-radius:var(--r-card); background:var(--card2) }
 .oggi-form .lav-campi legend { float:left; width:100%; padding:0 0 10px; font-size:.9375rem; font-weight:700; color:var(--t) } .lav-campi legend + label { clear:both }
