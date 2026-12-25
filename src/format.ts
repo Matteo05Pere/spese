@@ -40,3 +40,5 @@ export const intestazioneGiorno = (s: string, rif = oggi()) => {
   if (s === addGiorni(rif, -1)) return `Ieri · ${d}`
   return d[0].toUpperCase() + d.slice(1)
 }
+
+export const quanti = (n: number, uno: string, tanti: string) => `${n} ${n === 1 ? uno : tanti}`
