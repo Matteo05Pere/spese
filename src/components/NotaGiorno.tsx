@@ -1,12 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { leggiBozza, scriviBozza } from '../bozze'
-import { useStore } from '../store'
+import { euro, quanti } from '../format'
+import { uid, useStore } from '../store'
+import { estraiSpese, speseNuove } from '../voce'
+import type { Bozza } from '../parse'
 import { Icona } from './Icone'
+import { Microfono } from './Microfono'
 import { useToast } from './Toast'
 
 /** Va usata con key={giorno}: ogni giorno ha il suo testo. */
 export function NotaGiorno({ giorno }: { giorno: string }) {
-  const { dati, nota } = useStore()
+  const { dati, nota, trasforma } = useStore()
   const { mostra } = useToast()
   const inDb = dati.note[giorno] ?? ''
   const [t, setT] = useState(() => leggiBozza(giorno)?.testo ?? inDb)
@@ -41,6 +45,33 @@ export function NotaGiorno({ giorno }: { giorno: string }) {
     setT(salvata)
     mostra({ testo: 'Nota cambiata anche in un’altra scheda: ho tenuto entrambi i testi' })
   }
+  // le date dette ("ieri") partono dal giorno della nota
+  const leggi = (testo: string) => estraiSpese(testo, dati.impostazioni, giorno, giorno, dati.movimenti)
+  const daAggiungere = speseNuove(leggi(t).spese, dati.movimenti)
+  const inserendo = useRef(false)
+  const inserisci = async (spese: Bozza[], saltate = 0) => {
+    const nonInserite = saltate ? `${quanti(saltate, 'importo lasciato', 'importi lasciati')} solo nella nota (entrata o debito)` : ''
+    if (!spese.length) return void (nonInserite && mostra({ testo: nonInserite, durata: 10000 }))
+    if (inserendo.current) return
+    inserendo.current = true
+    const nuovi = spese.map((s) => ({ id: uid(), ...s }))
+    const ok = await trasforma((d) => ({ ...d, movimenti: [...d.movimenti, ...nuovi] }))
+    inserendo.current = false
+    if (!ok) return mostra({ testo: 'Spese non salvate: il testo resta nella nota', durata: 10000 })
+    const ids = new Set(nuovi.map((m) => m.id))
+    mostra({
+      testo: [`${quanti(nuovi.length, 'spesa aggiunta', 'spese aggiunte')}: ${nuovi.map((m) => `${euro(m.importo)} ${m.nota || m.categoria}`).join(', ')}`, nonInserite].filter(Boolean).join('. '),
+      durata: 10000,
+      azione: { etichetta: 'Annulla', onClick: () => void trasforma((d) => ({ ...d, movimenti: d.movimenti.filter((m) => !ids.has(m.id)) })) },
+    })
+  }
+  const dettato = (testo: string) => {
+    const prima = u.t.trim().replace(/[.\s]+$/, '')
+    scrivi(prima ? `${prima}. ${testo}` : testo)
+    void salva()
+    const { spese, saltate } = leggi(testo)
+    void inserisci(spese, saltate)
+  }
   useEffect(() => {
     const id = setTimeout(salva, 500)
     return () => clearTimeout(id)
@@ -69,8 +100,14 @@ export function NotaGiorno({ giorno }: { giorno: string }) {
         <span className="tondo"><Icona nome="matita" dim={18} /></span>
         <label htmlFor="nota-giorno">Nota del giorno</label>
         {(t.trim() || inDb) && <span>{t.trim() === inDb ? 'Salvata' : 'Salvataggio…'}</span>}
+        <Microfono onTesto={dettato} />
       </div>
       <textarea id="nota-giorno" rows={1} value={t} onChange={(e) => scrivi(e.target.value)} onBlur={salva} placeholder="Cosa hai fatto, a grandi linee…" />
+      {daAggiungere.length > 0 && (
+        <button type="button" className="sec oggi-spese" onClick={() => inserisci(daAggiungere)}>
+          Aggiungi {quanti(daAggiungere.length, 'spesa', 'spese')} · {euro(daAggiungere.reduce((s, m) => s + m.importo, 0))}
+        </button>
+      )}
     </div>
   )
 }

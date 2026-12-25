@@ -10,7 +10,7 @@ import { Icona, Marchio, type NomeIcona } from '../components/Icone'
 import { Sheet } from '../components/Sheet'
 import { useToast } from '../components/Toast'
 import { giorniTra, oggi } from '../date'
-import { euro } from '../format'
+import { euro, quanti } from '../format'
 import { aCentesimiModulo } from '../money'
 import { serveBackup, ultimoBackup } from '../promemoria'
 import { scarica } from '../scarica'
@@ -19,7 +19,6 @@ import { useRinomina, useStore } from '../store'
 import { leggiTema, scegliTema, TEMI, type Tema as NomeTema } from '../tema'
 import type { Dati, Movimento } from '../types'
 
-const quanti = (n: number, uno: string, tanti: string) => `${n} ${n === 1 ? uno : tanti}`
 
 export function Impostazioni() {
   const { impostazioni } = useStore().dati
