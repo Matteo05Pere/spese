@@ -5,7 +5,8 @@ import { useToast } from './Toast'
 // l'API non è nei tipi di TypeScript: basta la parte che si usa
 interface Ascolto {
   lang: string
-  onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void
+  interimResults: boolean
+  onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void
   onerror: (e: { error: string }) => void
   onend: () => void
   start(): void
@@ -22,7 +23,7 @@ const ERRORI: Record<string, string> = {
 }
 
 /** Pulsante per dettare in italiano. Non compare dove il browser non sa ascoltare (resta il microfono della tastiera). */
-export function Microfono({ onTesto }: { onTesto: (t: string) => void }) {
+export function Microfono({ onTesto, onParziale }: { onTesto: (t: string) => void; onParziale: (t: string | null) => void }) {
   const Riconoscitore = finestra.SpeechRecognition ?? finestra.webkitSpeechRecognition
   const [ascolta, setAscolta] = useState(false)
   const attuale = useRef<Ascolto | null>(null)
@@ -30,7 +31,12 @@ export function Microfono({ onTesto }: { onTesto: (t: string) => void }) {
   arrivo.current = onTesto
   const { mostra } = useToast()
   // cambiando giorno o sezione non deve scrivere sul giorno sbagliato
-  useEffect(() => () => attuale.current?.abort(), [])
+  useEffect(() => () => {
+    const r = attuale.current
+    if (!r) return
+    r.onresult = r.onend = () => {}
+    r.abort()
+  }, [])
   if (!Riconoscitore) return null
 
   const tocca = () => {
@@ -39,20 +45,36 @@ export function Microfono({ onTesto }: { onTesto: (t: string) => void }) {
       // su iPhone a volte non arriva più nessun evento: il secondo tocco libera comunque il pulsante
       attuale.current = null
       setAscolta(false)
+      onParziale(null)
       return prima.stop()
     }
     const r = new Riconoscitore()
     r.lang = 'it-IT'
-    let fatto = false // Android a volte ripete il risultato: se ne prende uno solo
+    r.interimResults = true // le parole si vedono mentre si parla
+    let testo = ''
+    let fatto = false // il testo si consegna una volta sola (Android a volte ripete il risultato)
+    let attesa = 0
+    const consegna = () => {
+      clearTimeout(attesa)
+      if (fatto || !testo) return
+      fatto = true
+      onParziale(null)
+      arrivo.current(testo)
+    }
     r.onresult = (e) => {
       if (fatto) return
-      fatto = true
-      const testo = Array.from(e.results, (x) => x[0].transcript).join(' ').trim()
-      if (testo) arrivo.current(testo)
+      const pezzi = Array.from(e.results)
+      testo = pezzi.map((x) => x[0].transcript.trim()).join(' ').trim()
+      onParziale(testo)
+      clearTimeout(attesa)
+      // di norma consegna onend; il timer serve dove, dopo il risultato finale, non arriva più nessun evento
+      if (pezzi.every((x) => x.isFinal)) attesa = window.setTimeout(consegna, 1500)
     }
     r.onerror = (e) => e.error !== 'aborted' && mostra({ testo: ERRORI[e.error] ?? 'Dettatura non riuscita', durata: 10000 })
     r.onend = () => {
+      consegna()
       if (attuale.current !== r) return
+      onParziale(null)
       attuale.current = null
       setAscolta(false)
     }
@@ -63,6 +85,7 @@ export function Microfono({ onTesto }: { onTesto: (t: string) => void }) {
     }
     attuale.current = r
     setAscolta(true)
+    onParziale('')
   }
   return (
     <button type="button" className="icona microfono" aria-pressed={ascolta} aria-label="Detta la nota e le spese" onClick={tocca}>

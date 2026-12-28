@@ -18,6 +18,7 @@ export function NotaGiorno({ giorno }: { giorno: string }) {
   const [u] = useState(() => ({ t, base: leggiBozza(giorno)?.base ?? inDb, inCorso: false, montata: true, nota }))
   u.nota = nota
 
+  const [parziale, setParziale] = useState<string | null>(null) // quello che si sta dettando
   const scrivi = (testo: string) => {
     u.t = testo
     setT(testo)
@@ -100,9 +101,10 @@ export function NotaGiorno({ giorno }: { giorno: string }) {
         <span className="tondo"><Icona nome="matita" dim={18} /></span>
         <label htmlFor="nota-giorno">Nota del giorno</label>
         {(t.trim() || inDb) && <span>{t.trim() === inDb ? 'Salvata' : 'Salvataggio…'}</span>}
-        <Microfono onTesto={dettato} />
+        <Microfono onTesto={dettato} onParziale={setParziale} />
       </div>
       <textarea id="nota-giorno" rows={1} value={t} onChange={(e) => scrivi(e.target.value)} onBlur={salva} placeholder="Cosa hai fatto, a grandi linee…" />
+      {parziale !== null && <p className="anteprima">{parziale || 'Ti ascolto…'}</p>}
       {daAggiungere.length > 0 && (
         <button type="button" className="sec oggi-spese" onClick={() => inserisci(daAggiungere)}>
           Aggiungi {quanti(daAggiungere.length, 'spesa', 'spese')} · {euro(daAggiungere.reduce((s, m) => s + m.importo, 0))}
